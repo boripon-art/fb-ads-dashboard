@@ -233,6 +233,7 @@ document.getElementById('pwForm').addEventListener('submit',function(ev){ev.prev
     <div class="src" id="src"><span class="dot"></span><b id="srcName"></b></div>
     <button class="ib ghost" id="reload" title="รีเฟรชข้อมูลจากชีท" aria-label="รีเฟรชข้อมูล">↻</button>
     <button class="ib ghost" id="print" title="พิมพ์หรือบันทึกเป็น PDF" aria-label="พิมพ์">⎙</button>
+    <button class="ib ghost" id="share" title="แชร์แดชบอร์ดนี้" aria-label="แชร์แดชบอร์ด" style="width:auto;padding:0 12px;font-weight:600;font-size:14px">🔗 แชร์</button>
     <button class="ib ghost" id="theme" title="สลับโหมดมืด/สว่าง" aria-label="สลับโหมด">◐</button>
   </div>
 </header>
@@ -715,12 +716,27 @@ async function load(u){
   }catch(e){msg((e.message||'').startsWith('Failed')?'เชื่อมต่อชีทไม่ได้ ตรวจการแชร์ชีทหรืออินเทอร์เน็ต':e.message,true)}
 }
 $('f').addEventListener('submit',e=>{e.preventDefault();load($('url').value.trim())});
-$('reload').onclick=()=>lastUrl?load(lastUrl):($('dash').classList.contains('hide')?null:($('hero').classList.toggle('hide')));
+$('reload').onclick=()=>VIEW?loadShared(VIEW):lastUrl?load(lastUrl):($('dash').classList.contains('hide')?null:($('hero').classList.toggle('hide')));
 async function openFile(f){if(!f)return;lastUrl='';try{ingest(await f.text(),f.name)}catch(er){msg(er.message,true)}}
 $('file').addEventListener('change',e=>openFile(e.target.files[0]));
 addEventListener('dragover',e=>{e.preventDefault();$('loader').classList.add('drop')});
 addEventListener('dragleave',e=>{if(!e.relatedTarget)$('loader').classList.remove('drop')});
 addEventListener('drop',e=>{e.preventDefault();$('loader').classList.remove('drop');const f=e.dataTransfer.files[0];if(f&&/csv|text/.test(f.type+f.name))openFile(f)});
+
+/* ---------- share (view-only link) ---------- */
+const VIEW=(new URLSearchParams(location.search).get('v')||'').replace(/[^a-z0-9]/gi,'');
+function loadShared(t){msg('กำลังโหลดแดชบอร์ด…');
+  google.script.run.withSuccessHandler(d=>{try{ingestTable([d.headers].concat(d.rows),d.name+(d.tab?' · '+d.tab:''))}catch(e){msg(e.message,true)}})
+  .withFailureHandler(e=>{const m=String(e&&e.message||e);$('hero').classList.remove('hide');msg(/SHARE_GONE/.test(m)?'ลิงก์แชร์นี้ถูกยกเลิกหรือไม่ถูกต้อง ขอลิงก์ใหม่จากเจ้าของ':m,true)}).getSharedTable(t)}
+async function shareLink(url){const title='แดชบอร์ดแอด';
+  if(navigator.share&&/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)){try{await navigator.share({title,url});return}catch(e){if(e&&e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(url);toast('คัดลอกลิงก์แล้ว ส่งให้ใครก็เปิดดูได้เลย')}catch(e){prompt('คัดลอกลิงก์นี้',url)}}
+$('share').onclick=()=>{if(VIEW)return shareLink(location.href);
+  if(!lastUrl){toast('โหลดข้อมูลจากชีตก่อน แล้วค่อยกดแชร์',true);return}
+  const b=$('share');b.disabled=true;b.textContent='…';
+  const go=()=>google.script.run.withSuccessHandler(t=>{b.disabled=false;b.textContent='🔗 แชร์';shareLink(location.origin+location.pathname+'?v='+t)})
+    .withFailureHandler(e=>{b.disabled=false;b.textContent='🔗 แชร์';if(PW.isNeed(e))PW.ask().then(go);else toast(String(e&&e.message||e),true)}).createDashShare(lastUrl,PW.get());
+  go()};
 
 /* ---------- tab picker ---------- */
 function renderTabs(d,u){const w=$('tabWrap'),s=$('tabSel');if(!d.tabs||d.tabs.length<2){w.classList.add('hide');return}
@@ -752,9 +768,9 @@ $('demo').addEventListener('click',()=>{lastUrl='';
       L.push([ds,c,`"${n}"`,ob,sp2,im,Math.round(im*(video?.82:.58)),d==3?'':cl,res||''].join(','))})}
   ingest(L.join('\n'),'ข้อมูลตัวอย่าง (สมมติ)')});
 
-{let u=new URLSearchParams(location.search).get('sheet')||'';if(!u)try{u=localStorage.getItem('fbads.url')||localStorage.getItem('fbads_sheet_url')||''}catch(e){}
+if(VIEW){document.body.classList.add('viewonly');$('loader').style.display='none';$('feat').style.display='none';loadShared(VIEW)}else{let u=new URLSearchParams(location.search).get('sheet')||'';if(!u)try{u=localStorage.getItem('fbads.url')||localStorage.getItem('fbads_sheet_url')||''}catch(e){}
  if(u){$('url').value=u;load(u)}}
-if(GAS)google.script.run.withSuccessHandler(url=>{if(!url)return;const a=document.createElement('a');a.href=url;a.target='_top';a.textContent='＋ นำเข้า CSV';a.className='ib ghost';a.style.cssText='width:auto;padding:0 12px;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;min-height:40px;color:var(--ink);text-decoration:none;font-weight:600;font-size:14px';$('reload').before(a)}).getAppUrl();
+if(GAS&&!VIEW)google.script.run.withSuccessHandler(url=>{if(!url)return;const a=document.createElement('a');a.href=url;a.target='_top';a.textContent='＋ นำเข้า CSV';a.className='ib ghost';a.style.cssText='width:auto;padding:0 12px;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;min-height:40px;color:var(--ink);text-decoration:none;font-weight:600;font-size:14px';$('reload').before(a)}).getAppUrl();
 }
 </script>
 </body>
