@@ -253,7 +253,7 @@ document.getElementById('pwForm').addEventListener('submit',function(ev){ev.prev
       </div>
     </div>
     <p class="msg" id="msg">ชีทต้องแชร์เป็น “ทุกคนที่มีลิงก์ดูได้” · ลากไฟล์ CSV มาวางบนหน้านี้ก็ได้</p>
-    <script>if(typeof google!='undefined'&&google.script)document.getElementById('msg').textContent='วางลิงก์ชีทของคุณได้เลย ไม่ต้องแชร์ชีทเป็นสาธารณะ · ลากไฟล์ CSV มาวางก็ได้'</script>
+    <script>if(typeof google!='undefined'&&google.script)document.getElementById('msg').textContent='ชีตต้องตั้งแชร์เป็น “ทุกคนที่มีลิงก์” · ลากไฟล์ CSV มาวางเพื่อดูอย่างเดียวก็ได้'</script>
     <div class="feat" id="feat">
       <div><span class="ic">🎯</span><b>คำตัดสินอัตโนมัติ</b><span>ปิด / เพิ่มงบ / ไปต่อ / จับตา พร้อมเหตุผลเป็นตัวเลข</span></div>
       <div><span class="ic">📈</span><b>กราฟครบทุกมุม</b><span>รายวัน, ต้นทุนต่อผลลัพธ์, CPC, แผนที่ประสิทธิภาพ</span></div>
@@ -706,7 +706,7 @@ function sheetUrl(u){const id=(u.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/)||[
 async function load(u){
   const api=sheetUrl(u);if(!api){msg('ลิงก์นี้ไม่ใช่ลิงก์ Google Sheet',true);return}
   msg('กำลังโหลดข้อมูลจากชีท…');
-  if(GAS){google.script.run.withSuccessHandler(d=>{try{lastUrl=u;try{localStorage.setItem('fbads.url',u)}catch(e){};ingestTable([d.headers].concat(d.rows),d.name+(d.tab?' · '+d.tab:''))}catch(e){msg(e.message,true)}}).withFailureHandler(e=>{if(PW.isNeed(e)){msg('');PW.ask().then(()=>load(u))}else msg(e.message||String(e),true)}).getSheetTable(u,PW.get());return}
+  if(GAS){google.script.run.withSuccessHandler(d=>{try{lastUrl=u;try{localStorage.setItem('fbads.url',u)}catch(e){};ingestTable([d.headers].concat(d.rows),d.name+(d.tab?' · '+d.tab:''))}catch(e){msg(e.message,true)}}).withFailureHandler(e=>{if(PW.isNeed(e)){msg('');PW.ask().then(()=>load(u))}else{const m=String(e&&e.message||e);msg(/NOT_SHARED/.test(m)?'เปิดชีตไม่ได้ ให้ตั้งค่าแชร์ชีตเป็น “ทุกคนที่มีลิงก์” แล้วลองใหม่':m,true)}}).getSheetTable(u,PW.get());return}
   try{const r=await fetch(api+'&_='+Date.now());const t=await r.text();
     if(!r.ok||/^\s*<(!doctype|html)/i.test(t))throw new Error('เปิดชีทไม่ได้ ตรวจว่าแชร์เป็น “ทุกคนที่มีลิงก์ดูได้” แล้ว');
     lastUrl=u;try{localStorage.setItem('fbads.url',u)}catch(e){}
@@ -746,9 +746,8 @@ $('demo').addEventListener('click',()=>{lastUrl='';
       L.push([ds,c,`"${n}"`,ob,sp2,im,Math.round(im*(video?.82:.58)),d==3?'':cl,res||''].join(','))})}
   ingest(L.join('\n'),'ข้อมูลตัวอย่าง (สมมติ)')});
 
-{let u='';try{u=localStorage.getItem('fbads.url')||(GAS&&localStorage.getItem('fbads_sheet_url'))||''}catch(e){}
- if(u){$('url').value=u;load(u)}
- else if(GAS){const ask=()=>google.script.run.withSuccessHandler(x=>{if(x&&!$('url').value){$('url').value=x;load(x)}}).withFailureHandler(e=>{if(PW.isNeed(e))PW.ask().then(ask)}).getLastSheet('dash',PW.get());ask()}}
+{let u=new URLSearchParams(location.search).get('sheet')||'';if(!u)try{u=localStorage.getItem('fbads.url')||localStorage.getItem('fbads_sheet_url')||''}catch(e){}
+ if(u){$('url').value=u;load(u)}}
 if(GAS)google.script.run.withSuccessHandler(url=>{if(!url)return;const a=document.createElement('a');a.href=url;a.target='_top';a.textContent='＋ นำเข้า CSV';a.className='ib ghost';a.style.cssText='width:auto;padding:0 12px;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;min-height:40px;color:var(--ink);text-decoration:none;font-weight:600;font-size:14px';$('reload').before(a)}).getAppUrl();
 }
 </script>

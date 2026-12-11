@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<script>if(/[?&]page=dash\b/.test(location.search))location.replace("dash.html")</script>
 <script>
 /* เชื่อมหน้าเว็บนี้กับ Google Apps Script ผ่าน JSON API (แทน google.script.run) */
 (function(){
@@ -26,82 +25,53 @@
 </script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FB Ads Dashboard</title>
+<title>FB Ads → Google Sheet</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
 <style>
-  :root { --bg:#f4f5f7; --surface:#ffffff; --ink:#191919; --muted:#666666; --faint:#8a8f98; --line:#e6e8ec; --grid:#eef0f3; --brand:#257de0; --brand-soft:#e9f2fd; --ok:#1e8e3e; --err:#c5221f; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:'Sarabun',system-ui,sans-serif; background:var(--bg); color:var(--ink); font-size:15px; -webkit-font-smoothing:antialiased; }
-  header { background:var(--surface); border-bottom:1px solid var(--line); }
-  .bar { max-width:1240px; margin:0 auto; padding:16px 24px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
-  .logo { width:34px; height:34px; border-radius:9px; background:var(--brand); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:18px; }
-  header h1 { font-size:19px; margin:0; font-weight:700; }
-  header .sub { font-size:13px; color:var(--muted); }
-  header .spacer { flex:1; }
-  main { max-width:1240px; margin:0 auto; padding:20px 24px 40px; display:grid; gap:16px; }
-  .card { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:20px; min-width:0; }
-  .card h2 { font-size:15px; font-weight:600; margin:0 0 2px; }
-  .card .desc { font-size:13px; color:var(--muted); margin:0 0 14px; }
-  .step { display:inline-flex; width:22px; height:22px; border-radius:50%; background:var(--brand); color:#fff; align-items:center; justify-content:center; font-size:12px; margin-right:8px; }
-  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
-  input[type=text], select { flex:1; min-width:200px; padding:10px 12px; border:1px solid var(--line); border-radius:9px; font:inherit; background:#fff; color:var(--ink); }
-  button { padding:10px 16px; border:0; border-radius:9px; background:var(--brand); color:#fff; font:inherit; font-weight:600; cursor:pointer; }
-  button.ghost { background:var(--brand-soft); color:var(--brand); }
-  button.plain { background:transparent; color:var(--muted); padding:8px 10px; font-weight:500; }
-  button:disabled { opacity:.45; cursor:not-allowed; }
-  .drop { border:2px dashed var(--line); border-radius:12px; padding:22px; text-align:center; color:var(--muted); cursor:pointer; transition:.15s; }
-  .drop:hover, .drop.over { border-color:var(--brand); background:#f5f9ff; color:var(--brand); }
-  .msg { margin-top:10px; font-size:14px; }
-  .msg.ok { color:var(--ok); } .msg.err { color:var(--err); }
-  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
-  .chip { font-size:12px; padding:3px 9px; border-radius:20px; background:#eef0f4; }
-  .chip.found { background:#e6f4ea; color:var(--ok); }
-  .chip.miss { background:#fce8e6; color:var(--err); }
-  .setup { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
-  @media (max-width: 980px) { .setup { grid-template-columns:1fr; } }
-  .share-box { display:flex; gap:8px; margin-top:10px; }
-  .share-box input { font-size:13px; min-width:0; }
-
-  .filters { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
-  .filters .title { flex:1; min-width:200px; }
-  .filters .title b { font-size:17px; display:block; }
-  .filters .title span { font-size:13px; color:var(--muted); }
-  .seg { display:inline-flex; background:#eef0f3; border-radius:10px; padding:3px; }
-  .seg button { background:transparent; color:var(--muted); padding:7px 12px; font-weight:500; border-radius:8px; }
-  .seg button.on { background:#fff; color:var(--ink); box-shadow:0 1px 2px rgba(0,0,0,.08); }
-  .filters select { flex:0 1 300px; }
-
-  .kpis { display:grid; grid-template-columns:1.5fr repeat(4,1fr); gap:12px; }
-  @media (max-width: 980px) { .kpis { grid-template-columns:repeat(2,1fr); } .kpi.hero { grid-column:1 / -1; } }
-  .kpi { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px 18px; }
-  .kpi .l { font-size:13px; color:var(--muted); }
-  .kpi .v { font-size:26px; font-weight:700; margin-top:6px; letter-spacing:-.01em; font-variant-numeric:tabular-nums; }
-  .kpi.hero .v { font-size:44px; line-height:1.05; }
-  .kpi .d { font-size:12px; color:var(--muted); margin-top:6px; }
-  .kpi .d b { font-weight:600; }
-  .kpi .small { display:flex; gap:16px; margin-top:10px; font-size:13px; color:var(--muted); flex-wrap:wrap; }
-  .kpi .small b { color:var(--ink); font-weight:600; }
-
-  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
-  @media (max-width: 900px) { .grid2 { grid-template-columns:1fr; } }
-  .chartbox { position:relative; height:250px; }
-  .chartbox.tall { height:340px; }
-
-  table { width:100%; border-collapse:collapse; font-size:14px; font-variant-numeric:tabular-nums; }
-  th, td { padding:10px 8px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap; }
-  th:first-child, td:first-child { text-align:left; white-space:normal; min-width:180px; }
-  th { color:var(--muted); font-weight:500; font-size:13px; cursor:pointer; user-select:none; }
-  th.sorted { color:var(--ink); }
-  tr:hover td { background:#fafbfc; }
-  .barcell { display:flex; align-items:center; gap:8px; justify-content:flex-end; }
-  .barcell i { display:block; height:6px; border-radius:3px; background:var(--brand); }
-  .hidden { display:none !important; }
-  .banner { background:#fff8e1; border:1px solid #f9e2a1; padding:10px 14px; border-radius:10px; font-size:14px; }
-  .empty { text-align:center; color:var(--muted); padding:40px 0; }
-  footer { text-align:center; font-size:12px; color:var(--faint); padding:0 0 24px; }
+:root{--bg:#0a0d14;--panel:rgba(22,28,42,.78);--solid:#161c2a;--ink:#eef2fb;--mute:#93a0b8;--line:rgba(148,163,196,.16);
+  --g1:#6d5cff;--g2:#22d3ee;--acc:linear-gradient(120deg,#7c6cff 0%,#22d3ee 100%);--ok:#2fd69a;--bad:#ff5d6c;--warn:#ffb547;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 "IBM Plex Sans Thai",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.aurora{position:fixed;inset:-20vh -10vw auto;height:70vh;z-index:-1;pointer-events:none;filter:blur(70px);opacity:.5}
+.aurora i{position:absolute;border-radius:50%}
+.aurora i:nth-child(1){width:46vw;height:46vw;left:-6vw;top:-8vw;background:radial-gradient(circle,var(--g1),transparent 65%)}
+.aurora i:nth-child(2){width:40vw;height:40vw;right:-4vw;top:-12vw;background:radial-gradient(circle,var(--g2),transparent 65%)}
+.wrap{max-width:820px;margin:0 auto;padding:0 16px 60px}
+header{display:flex;align-items:center;gap:12px;padding:18px 0 6px}
+.logo{width:36px;height:36px;border-radius:10px;background:var(--acc);display:grid;place-items:center}
+.brand{font-weight:700;line-height:1.15}.brand small{display:block;font-weight:500;color:var(--mute);font-size:12.5px}
+.sp{flex:1}
+a.btn,button{font:inherit;font-weight:600;border-radius:12px;border:1px solid var(--line);background:var(--solid);color:var(--ink);padding:10px 16px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px;min-height:44px}
+button.pri,a.pri{background:var(--acc);border:0;color:#fff}
+button:disabled{opacity:.5;cursor:default}
+h1{font-size:clamp(26px,4.6vw,40px);line-height:1.15;margin:22px 0 8px;letter-spacing:-.3px}
+h1 em{font-style:normal;background:var(--acc);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--mute);margin:0 0 22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 18px 20px;margin-bottom:14px;backdrop-filter:blur(14px)}
+.step{display:flex;gap:12px;align-items:flex-start}
+.num{flex:none;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px;margin-top:2px}
+.step h3{margin:0 0 4px;font-size:17px}
+.step .body{flex:1}
+.mute{color:var(--mute);font-size:14px}
+ol.how{margin:6px 0 0;padding-left:20px;color:var(--mute);font-size:14px}ol.how b{color:var(--ink)}
+input[type=url]{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink);margin-top:8px}
+.drop{display:block;margin-top:8px;border:2px dashed var(--line);border-radius:14px;padding:22px;text-align:center;color:var(--mute);cursor:pointer;position:relative}
+.drop.on{border-color:var(--g2);color:var(--ink)}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.drop b{color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.msg{margin-top:10px;font-size:14px;min-height:20px}.msg.err{color:var(--bad)}.msg.ok{color:var(--ok)}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:500}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.stat{background:rgba(0,0,0,.2);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font-size:24px}
+.stat.u b{color:var(--g2)}.stat.a b{color:var(--ok)}.stat.s b{color:var(--mute)}
+.hide{display:none!important}
+.tip{background:rgba(255,181,71,.08);border:1px solid rgba(255,181,71,.3);border-radius:12px;padding:10px 12px;font-size:14px;margin-top:10px}
+@media(max-width:520px){.stats{grid-template-columns:1fr 1fr 1fr}.stat b{font-size:20px}}
 </style>
 </head>
 <body>
@@ -130,486 +100,138 @@ document.getElementById('pwForm').addEventListener('submit',function(ev){ev.prev
   google.script.run.withSuccessHandler(function(){PW.set(p);b.disabled=false;b.textContent='เข้าใช้งาน';document.getElementById('pwIn').value='';document.getElementById('pwGate').style.display='none';var w=PW.waiters;PW.waiters=[];w.forEach(function(f){f()})})
   .withFailureHandler(function(e){b.disabled=false;b.textContent='เข้าใช้งาน';document.getElementById('pwErr').textContent=PW.isNeed(e)?'รหัสไม่ถูกต้อง':String(e&&e.message||e)}).checkPass(p)});
 </script>
-<header>
-  <div class="bar">
-    <div class="logo">f</div>
-    <div>
-      <h1 id="appTitle">FB Ads Dashboard</h1>
-      <div class="sub" id="appSub">นำเข้า CSV จาก Ads Manager · เก็บลง Google Sheet · ดูกราฟ · แชร์</div>
+<div class="aurora" aria-hidden="true"><i></i><i></i></div>
+<div class="wrap">
+  <header>
+    <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M4 19V11M10 19V5M16 19v-6M22 19H2"/></svg></div>
+    <div class="brand">FB Ads → Google Sheet<small>อัปโหลด CSV ลงชีตตามชื่อคอนเทนต์</small></div>
+    <div class="sp"></div>
+    <a class="btn" id="dashTop" href="dash.html">แดชบอร์ด →</a>
+  </header>
+
+  <h1>อัปโหลด CSV จาก Ads Manager <em>ลงชีตของคุณ</em></h1>
+  <p class="lead">ระบบจะหาแถวที่ชื่อคอนเทนต์และวันที่ตรงกัน แล้วอัปเดตตัวเลขให้ ถ้ายังไม่มีแถวนั้นจะเพิ่มต่อท้ายให้ ไม่แตะรูปหรือสูตรในชีต</p>
+
+  <div class="card step">
+    <div class="num">1</div>
+    <div class="body">
+      <h3>ตั้งค่าแชร์ชีต (ทำครั้งแรกครั้งเดียว)</h3>
+      <ol class="how">
+        <li>เปิด Google Sheet ของคุณ กดปุ่ม <b>แชร์</b> มุมขวาบน</li>
+        <li>ตรง “การเข้าถึงทั่วไป” เลือก <b>ทุกคนที่มีลิงก์</b> แล้วเปลี่ยนบทบาทเป็น <b>ผู้แก้ไข</b></li>
+        <li>เปิดแท็บที่จะให้ลงข้อมูล แล้วกด <b>คัดลอกลิงก์</b></li>
+      </ol>
+      <div class="mute" style="margin-top:6px">แถวแรกของแท็บต้องเป็นหัวคอลัมน์ เช่น ชื่อแคมเปญ หรือ ชื่อโฆษณา, วันที่, จำนวนเงิน, ผลลัพธ์, การเข้าถึง, อิมเพรสชัน</div>
     </div>
-    <div class="spacer"></div>
-    <button id="btnToggleSetup" class="plain hidden">ซ่อนส่วนนำเข้า</button>
   </div>
-</header>
 
-<main>
-  <div id="previewBanner" class="banner hidden">โหมดทดลอง: เปิดไฟล์นี้โดยตรง จึงยังเขียนลงชีตไม่ได้ แต่ดูกราฟจาก CSV ได้เลย</div>
-
-  <section id="setup" class="setup">
-    <div class="card">
-      <h2><span class="step">1</span>วางลิงก์ Google Sheet</h2>
-      <p class="desc">ข้อมูลจะเก็บในแท็บ <b>FB_Ads_Data</b> (สร้างให้อัตโนมัติ แท็บอื่นไม่ถูกแตะ)</p>
-      <div class="row">
-        <input id="sheetUrl" type="text" placeholder="https://docs.google.com/spreadsheets/d/...">
-        <button id="btnCheck" class="ghost">เชื่อมชีต</button>
-      </div>
-      <div id="sheetMsg" class="msg"></div>
+  <div class="card step">
+    <div class="num">2</div>
+    <div class="body">
+      <h3>วางลิงก์ชีต</h3>
+      <input type="url" id="sheet" placeholder="https://docs.google.com/spreadsheets/d/…" aria-label="ลิงก์ Google Sheet">
     </div>
+  </div>
 
-    <div class="card">
-      <h2><span class="step">2</span>นำเข้าไฟล์ CSV</h2>
-      <p class="desc">Export จาก Ads Manager ทีละวันหรือหลายวันก็ได้</p>
-      <div id="drop" class="drop">ลากไฟล์มาวาง หรือคลิกเพื่อเลือก
-        <input id="file" type="file" accept=".csv,text/csv" multiple class="hidden">
-      </div>
-      <div id="fileMsg" class="msg"></div>
-      <div id="chips" class="chips"></div>
-      <div class="row" style="margin-top:12px">
-        <label><input type="radio" name="mode" value="append" checked> เพิ่ม/อัปเดต</label>
-        <label><input type="radio" name="mode" value="replace"> ล้างแล้วเขียนใหม่</label>
-      </div>
-      <div class="row" style="margin-top:10px">
-        <button id="btnImport" disabled>นำเข้าลงชีต</button>
-        <button id="btnLoad" class="ghost">โหลดจากชีต</button>
-      </div>
-      <div id="importMsg" class="msg"></div>
+  <div class="card step">
+    <div class="num">3</div>
+    <div class="body">
+      <h3>เลือกไฟล์ CSV จาก Ads Manager</h3>
+      <label class="drop" id="drop"><input type="file" id="file" accept=".csv,text/csv"><span id="dropText"><b>ลากไฟล์มาวาง</b> หรือแตะเพื่อเลือกไฟล์</span></label>
+      <div class="row"><button class="pri" id="check" disabled>ตรวจสอบก่อนลงชีต</button></div>
+      <div class="msg" id="msg"></div>
     </div>
+  </div>
 
-    <div class="card">
-      <h2><span class="step">★</span>แดชบอร์ดวิเคราะห์ขั้นสูง</h2>
-      <p class="desc">คำตัดสินอัตโนมัติว่าแอดไหนควรปิด เพิ่มงบ ไปต่อ หรือจับตา พร้อมกราฟและตารางรายแอด</p>
-      <div class="row"><a id="dashLink" class="hidden" target="_top" style="display:inline-flex;align-items:center;justify-content:center;padding:10px 18px;border-radius:10px;background:#1877f2;color:#fff;font-weight:600;text-decoration:none">เปิดแดชบอร์ดวิเคราะห์ →</a></div>
+  <div class="card hide" id="preview">
+    <h3 style="margin:0 0 4px" id="pvTitle">ตัวอย่างก่อนลงชีต</h3>
+    <div class="mute" id="pvSub"></div>
+    <div class="stats">
+      <div class="stat u"><b id="nUp">0</b>อัปเดตแถวเดิม</div>
+      <div class="stat a"><b id="nAdd">0</b>เพิ่มแถวใหม่</div>
+      <div class="stat s"><b id="nSame">0</b>ไม่เปลี่ยน</div>
     </div>
-
-    <div class="card">
-      <h2><span class="step">3</span>แชร์ให้คนอื่นดู</h2>
-      <p class="desc">ลิงก์หน้ากราฟแบบดูอย่างเดียว ใครมีลิงก์ก็เปิดได้ แก้ไขข้อมูลไม่ได้ และอัปเดตตามชีตเสมอ</p>
-      <div class="row">
-        <button id="btnShare">สร้างลิงก์แชร์</button>
-        <button id="btnRevoke" class="plain">ยกเลิกลิงก์ทั้งหมด</button>
-      </div>
-      <div id="shareBox" class="share-box hidden">
-        <input id="shareUrl" type="text" readonly>
-        <button id="btnCopy" class="ghost">คัดลอก</button>
-      </div>
-      <div id="shareMsg" class="msg"></div>
+    <table><thead><tr><th>ข้อมูล</th><th>คอลัมน์ใน CSV</th><th>ลงคอลัมน์ในชีต</th></tr></thead><tbody id="pvMap"></tbody></table>
+    <div class="tip hide" id="pvNew"></div>
+    <div class="row">
+      <button class="pri" id="apply">ลงชีตเลย</button>
+      <a class="btn hide" id="openDash" href="dash.html">เปิดแดชบอร์ดของชีตนี้ →</a>
     </div>
-  </section>
-
-  <section id="dash" class="hidden" style="display:grid; gap:16px">
-    <div class="card filters">
-      <div class="title"><b>ภาพรวมโฆษณา</b><span id="dashSource"></span></div>
-      <div class="seg" id="range">
-        <button data-d="7">7 วัน</button><button data-d="14">14 วัน</button><button data-d="30">30 วัน</button><button data-d="0" class="on">ทั้งหมด</button>
-      </div>
-      <select id="fCampaign"><option value="">ทุกแคมเปญ</option></select>
-    </div>
-
-    <div class="kpis" id="kpis"></div>
-
-    <div class="grid2">
-      <div class="card"><h2>ยอดใช้จ่ายรายวัน</h2><p class="desc">บาท ต่อวัน</p><div class="chartbox"><canvas id="cSpend"></canvas></div></div>
-      <div class="card"><h2>ผลลัพธ์รายวัน</h2><p class="desc">จำนวนผลลัพธ์ตามเป้าหมายของแต่ละแคมเปญ</p><div class="chartbox"><canvas id="cResults"></canvas></div></div>
-      <div class="card"><h2>ต้นทุนต่อผลลัพธ์</h2><p class="desc">บาท ต่อ 1 ผลลัพธ์ (ยิ่งต่ำยิ่งดี)</p><div class="chartbox"><canvas id="cCpr"></canvas></div></div>
-      <div class="card"><h2>CTR ลิงก์</h2><p class="desc">คลิกลิงก์ ÷ อิมเพรสชัน (ยิ่งสูงยิ่งดี)</p><div class="chartbox"><canvas id="cCtr"></canvas></div></div>
-    </div>
-
-    <div class="card">
-      <h2>ยอดใช้จ่ายตามแคมเปญ</h2><p class="desc">10 แคมเปญที่ใช้เงินมากที่สุดในช่วงที่เลือก</p>
-      <div class="chartbox tall"><canvas id="cCampaign"></canvas></div>
-    </div>
-
-    <div class="card">
-      <h2>สรุปตามแคมเปญ</h2><p class="desc">เฉพาะแคมเปญที่มีการใช้จ่ายในช่วงที่เลือก · คลิกหัวตารางเพื่อเรียงลำดับ</p>
-      <div style="overflow:auto"><table id="tbl"></table></div>
-    </div>
-  </section>
-
-  <div id="viewEmpty" class="card empty hidden">กำลังโหลดข้อมูล...</div>
-</main>
-<footer id="foot"></footer>
+    <div class="msg" id="msg2"></div>
+  </div>
+</div>
 
 <script>
-/* ---------- การจับคู่คอลัมน์ (ไฟล์ภาษาอังกฤษและภาษาไทย) ---------- */
-var FIELDS = {
-  campaign:    { label:'แคมเปญ',        pats:[/^campaign name$/, /^ชื่อแคมเปญ$/] },
-  adset:       { label:'ชุดโฆษณา',      pats:[/^ad set name$/, /^ชื่อชุดโฆษณา$/] },
-  ad:          { label:'โฆษณา',         pats:[/^ad name$/, /^ชื่อโฆษณา$/] },
-  date:        { label:'วันที่',         pats:[/^day$/, /^วัน$/, /^วันที่$/, /^reporting starts$/, /^เริ่มการรายงาน$/] },
-  spend:       { label:'ยอดใช้จ่าย',     pats:[/^amount spent/, /^จำนวนเงินที่ใช้จ่าย/] },
-  impressions: { label:'อิมเพรสชัน',     pats:[/^impressions$/, /^การแสดงผล$/, /^อิมเพรสชัน$/, /^อิมเพรสชั่น$/] },
-  reach:       { label:'การเข้าถึง',     pats:[/^reach$/, /^การเข้าถึง$/] },
-  clicks:      { label:'คลิกลิงก์',      pats:[/^link clicks$/, /^คลิกลิงก์$/, /^การคลิกลิงก์$/, /^clicks \(all\)$/, /^จำนวนคลิก \(ทั้งหมด\)$/, /^การคลิก \(ทั้งหมด\)$/] },
-  results:     { label:'ผลลัพธ์',        pats:[/^results$/, /^ผลลัพธ์$/] },
-  purchaseValue:{ label:'มูลค่าการซื้อ', pats:[/^purchases conversion value/, /^website purchases conversion value/, /^มูลค่า.*การซื้อ/] },
-  roas:        { label:'ROAS',          pats:[/^purchase roas/, /^roas.*การซื้อ/, /^roas/] }
-};
-var NUMERIC = ['spend','impressions','reach','clicks','results','purchaseValue','roas'];
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var csv=null, lastRes=null;
+  try{ $('sheet').value=localStorage.getItem('fbads_sheet_url')||''; }catch(e){}
+  function sheetUrl(){ return $('sheet').value.trim(); }
+  function setDash(){ var u=sheetUrl(); var h=u?'dash.html?sheet='+encodeURIComponent(u):'dash.html'; $('dashTop').href=h; $('openDash').href=h; }
+  setDash();
+  $('sheet').addEventListener('input',function(){ try{localStorage.setItem('fbads_sheet_url',sheetUrl())}catch(e){}; setDash(); ready(); $('preview').classList.add('hide'); });
+  function ready(){ $('check').disabled=!(csv&&sheetUrl()); }
+  function say(id,t,cls){ var el=$(id); el.textContent=t||''; el.className='msg'+(cls?' '+cls:''); }
+  function friendly(e){
+    var m=String(e&&e.message||e);
+    if(/NOT_SHARED/.test(m)) return 'เปิดชีตไม่ได้ ให้ตั้งค่าแชร์ชีตเป็น “ทุกคนที่มีลิงก์” บทบาท “ผู้แก้ไข” ตามขั้นที่ 1 แล้วลองใหม่';
+    if(/NOT_EDITOR/.test(m)) return 'ชีตนี้แชร์แบบดูได้อย่างเดียว เปลี่ยนบทบาทเป็น “ผู้แก้ไข” ตามขั้นที่ 1 แล้วลองใหม่';
+    return m;
+  }
 
-function norm(s){ return String(s||'').replace(/^﻿/,'').trim().toLowerCase().replace(/\s+/g,' '); }
-function detectColumns(headers){
-  var map = {};
-  Object.keys(FIELDS).forEach(function(k){
-    for (var p=0; p<FIELDS[k].pats.length && map[k]===undefined; p++){
-      for (var i=0;i<headers.length;i++){ if (FIELDS[k].pats[p].test(norm(headers[i]))) { map[k]=i; break; } }
-    }
-  });
-  return map;
-}
-function fieldOf(h){
-  var n = norm(h);
-  for (var k in FIELDS){ for (var p=0;p<FIELDS[k].pats.length;p++){ if (FIELDS[k].pats[p].test(n)) return k + (k==='date' && p>=3 ? '_start' : ''); } }
-  return null;
-}
-function toNum(v){
-  if (typeof v === 'number') return v;
-  var n = parseFloat(String(v==null?'':v).replace(/[,\s฿$%]/g,'')); return isNaN(n) ? 0 : n;
-}
-function pad(x){ return ('0'+x).slice(-2); }
-function toDate(v){
-  var s = String(v||'').trim(); if (!s) return '';
-  var y, mo, d, m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-  if (m) { y=+m[1]; mo=m[2]; d=m[3]; }
-  else { m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (!m) return s; y=+m[3]; mo=m[2]; d=m[1]; } // วัน/เดือน/ปี
-  if (y > 2400) y -= 543; // พ.ศ. -> ค.ศ.
-  return y+'-'+pad(mo)+'-'+pad(d);
-}
-// ค่าที่เขียนลงชีต: ตัวเลขเป็นตัวเลข, รหัสยาวและวันที่เก็บเป็นข้อความ (กันวันเลื่อนจากโซนเวลา)
-function cellValue(v){
-  var s = String(v==null?'':v).trim();
-  if (/^\d{12,}$/.test(s)) return "'" + s;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return "'" + s;
-  if (/^-?\d+(\.\d+)?$/.test(s)) return Number(s);
-  return s;
-}
+  function parse(file){
+    if(!file) return;
+    say('msg','กำลังอ่านไฟล์…');
+    var go=function(text){
+      var r=Papa.parse(text.replace(/^﻿/,''),{skipEmptyLines:true});
+      var rows=r.data.filter(function(x){return x.some(function(v){return String(v).trim()!==''})});
+      if(rows.length<2){ say('msg','ไฟล์นี้ไม่มีข้อมูล','err'); csv=null; ready(); return; }
+      csv={headers:rows[0].map(String),rows:rows.slice(1).map(function(x){return x.map(function(v){return v==null?'':String(v)})}),name:file.name};
+      $('dropText').innerHTML=''; var b=document.createElement('b'); b.textContent='📄 '+file.name; $('dropText').appendChild(b);
+      $('dropText').appendChild(document.createTextNode(' · '+csv.rows.length+' แถว (แตะเพื่อเปลี่ยนไฟล์)'));
+      say('msg',''); ready(); $('preview').classList.add('hide');
+    };
+    file.text().then(go,function(){ say('msg','อ่านไฟล์ไม่ได้','err'); });
+  }
+  $('file').addEventListener('change',function(e){ parse(e.target.files[0]); });
+  var drop=$('drop');
+  ['dragenter','dragover'].forEach(function(t){ drop.addEventListener(t,function(e){e.preventDefault();drop.classList.add('on')}); });
+  ['dragleave','drop'].forEach(function(t){ drop.addEventListener(t,function(e){e.preventDefault();drop.classList.remove('on')}); });
+  drop.addEventListener('drop',function(e){ parse(e.dataTransfer.files[0]); });
 
-/* ---------- สถานะ ---------- */
-var IS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
-if (IS_GAS) google.script.run.withSuccessHandler(function(u){ var el=document.getElementById('dashLink'); if(u&&el){ el.href=u+'?page=dash'; el.classList.remove('hidden'); } }).getAppUrl();
-var SHARE_TOKEN = '';
-var csvData = null, dashData = null, charts = {}, rangeDays = 0, sortKey = 'spend', sortDir = -1;
-var $ = function(id){ return document.getElementById(id); };
-function setMsg(id, text, cls){ var el=$(id); el.textContent=text; el.className='msg '+(cls||''); }
-function run(fn){ var args=[].slice.call(arguments,1);
-  var go=function(){ return new Promise(function(res,rej){ google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn].apply(null,args.concat([PW.get()])); }); };
-  if (fn === 'getSharedData') return go();
-  return go().catch(function(e){ if (!PW.isNeed(e)) throw e; return PW.ask().then(go); });
-}
-function errText(e){ return (e && e.message) ? e.message : String(e); }
-function sheetUrl(){ return $('sheetUrl').value.trim(); }
-function remember(){ try { localStorage.setItem('fbads_sheet_url', sheetUrl()); } catch(e){} }
-
-/* ---------- เริ่มต้น: โหมดเจ้าของ หรือ โหมดดูอย่างเดียว (?share=...) ---------- */
-function start(params){
-  SHARE_TOKEN = (params && params.share) || '';
-  if (SHARE_TOKEN) return startViewer();
-  if (!IS_GAS) $('previewBanner').classList.remove('hidden');
-  try { $('sheetUrl').value = localStorage.getItem('fbads_sheet_url') || ''; } catch(e){}
-  if (IS_GAS && sheetUrl()) loadFromSheet();
-  else if (IS_GAS) run('getLastSheet', 'import').then(function(u){ if (u && !sheetUrl()) { $('sheetUrl').value = u; remember(); loadFromSheet(); } }).catch(function(){});
-}
-function startViewer(){
-  $('setup').classList.add('hidden');
-  $('appSub').textContent = 'รายงานโฆษณา Facebook · ดูอย่างเดียว';
-  $('viewEmpty').classList.remove('hidden');
-  run('getSharedData', SHARE_TOKEN).then(function(d){
-    if (!d.rows.length) { $('viewEmpty').textContent = 'ยังไม่มีข้อมูล'; return; }
-    $('viewEmpty').classList.add('hidden');
-    if (d.name) { $('appTitle').textContent = d.name; document.title = d.name; }
-    renderDash(d, 'อัปเดตตาม Google Sheet ล่าสุด');
-  }).catch(function(e){ $('viewEmpty').textContent = errText(e); });
-}
-function boot(){
-  if (IS_GAS && google.script.url) google.script.url.getLocation(function(loc){ start(loc.parameter || {}); });
-  else { var p={}; location.search.replace(/[?&]([^=&]+)=([^&]*)/g,function(_,k,v){ p[k]=decodeURIComponent(v); }); start(p); }
-}
-
-/* ---------- ขั้นที่ 1: เชื่อมชีต ---------- */
-$('btnCheck').onclick = function(){
-  remember();
-  if (!IS_GAS) return setMsg('sheetMsg','โหมดทดลองยังเชื่อมชีตไม่ได้','err');
-  setMsg('sheetMsg','กำลังตรวจสอบ...');
-  run('checkSheet', sheetUrl()).then(function(r){
-    setMsg('sheetMsg','เชื่อมแล้ว: '+r.name+' (มีข้อมูล '+r.rows.toLocaleString()+' แถว)','ok');
-    if (r.rows) loadFromSheet(true);
-  }).catch(function(e){ setMsg('sheetMsg', errText(e), 'err'); });
-};
-
-/* ---------- ขั้นที่ 2: อ่าน CSV ---------- */
-var drop = $('drop');
-drop.onclick = function(){ $('file').click(); };
-drop.ondragover = function(e){ e.preventDefault(); drop.classList.add('over'); };
-drop.ondragleave = function(){ drop.classList.remove('over'); };
-drop.ondrop = function(e){ e.preventDefault(); drop.classList.remove('over'); readFiles(e.dataTransfer.files); };
-$('file').onchange = function(e){ readFiles(e.target.files); };
-function parseFile(file){
-  return new Promise(function(res,rej){ Papa.parse(file, { skipEmptyLines:'greedy', complete:function(r){ res(r.data); }, error:rej }); });
-}
-function cleanHeader(h){ return String(h).replace(/^﻿/,'').trim(); }
-function readFiles(files){
-  if (!files || !files.length) return;
-  setMsg('fileMsg','กำลังอ่านไฟล์...');
-  Promise.all([].map.call(files, parseFile)).then(function(all){
-    var headers = all[0][0].map(cleanHeader), rows = [];
-    all.forEach(function(data){
-      // รวมคอลัมน์จากหลายไฟล์ ถ้าต่างภาษาแต่ความหมายเดียวกัน (เช่น "Day" กับ "วัน") ให้เป็นคอลัมน์เดียว
-      var idx = data[0].map(cleanHeader).map(function(h){
-        var i = headers.indexOf(h); if (i!==-1) return i;
-        var f = fieldOf(h);
-        if (f) for (var j=0;j<headers.length;j++){ if (fieldOf(headers[j])===f) return j; }
-        headers.push(h); return headers.length-1;
-      });
-      data.slice(1).forEach(function(r){
-        if (!r.some(function(v){ return String(v).trim()!==''; })) return;
-        var o = new Array(headers.length).fill('');
-        r.forEach(function(v,i){ if (idx[i]!==undefined) o[idx[i]] = v; });
-        rows.push(o);
-      });
+  function call(apply){
+    return new Promise(function(res,rej){
+      var go=function(){ google.script.run.withSuccessHandler(res).withFailureHandler(function(e){
+        if(PW.isNeed(e)) PW.ask().then(go); else rej(e);
+      }).matchImport(sheetUrl(),csv.headers,csv.rows,apply,PW.get()); };
+      go();
     });
-    rows.forEach(function(r){ while (r.length < headers.length) r.push(''); });
-    csvData = { headers: headers, rows: rows };
-    var map = detectColumns(headers);
-    setMsg('fileMsg','อ่านได้ '+rows.length.toLocaleString()+' แถว จาก '+files.length+' ไฟล์','ok');
-    $('chips').innerHTML = ['campaign','date','spend','impressions','reach','clicks','results','roas'].map(function(k){
-      var ok = map[k]!==undefined;
-      return '<span class="chip '+(ok?'found':'miss')+'" title="'+(ok?esc(headers[map[k]]):'ไม่พบคอลัมน์นี้')+'">'+(ok?'✓ ':'✗ ')+FIELDS[k].label+'</span>';
-    }).join('');
-    $('btnImport').disabled = !IS_GAS;
-    renderDash(csvData, 'จากไฟล์ CSV ที่เพิ่งเลือก (ยังไม่ได้บันทึกลงชีต)');
-  }).catch(function(e){ setMsg('fileMsg','อ่านไฟล์ไม่สำเร็จ: '+errText(e),'err'); });
-}
-
-/* ---------- เขียนลงชีต / โหลดจากชีต ---------- */
-$('btnImport').onclick = function(){
-  if (!csvData) return;
-  remember();
-  var mode = document.querySelector('input[name=mode]:checked').value;
-  if (mode==='replace' && !confirm('ข้อมูลเดิมในแท็บ FB_Ads_Data จะถูกลบทั้งหมด ยืนยันไหม?')) return;
-  $('btnImport').disabled = true;
-  setMsg('importMsg','กำลังบันทึกลงชีต...');
-  var rows = csvData.rows.map(function(r){ return r.map(cellValue); });
-  run('importRows', sheetUrl(), csvData.headers, rows, mode).then(function(r){
-    setMsg('importMsg','บันทึกแล้ว: เพิ่มใหม่ '+r.added.toLocaleString()+' · อัปเดต '+(r.updated||0).toLocaleString()+' · ซ้ำ '+r.skipped.toLocaleString()+' แถว (รวม '+r.total.toLocaleString()+')','ok');
-    return loadFromSheet(true);
-  }).catch(function(e){ setMsg('importMsg', errText(e), 'err'); })
-    .then(function(){ $('btnImport').disabled = false; });
-};
-$('btnLoad').onclick = function(){ remember(); loadFromSheet(); };
-function loadFromSheet(quiet){
-  if (!IS_GAS) { setMsg('importMsg','โหมดทดลองยังอ่านชีตไม่ได้','err'); return Promise.resolve(); }
-  if (!quiet) setMsg('importMsg','กำลังโหลดข้อมูลจากชีต...');
-  return run('getData', sheetUrl()).then(function(d){
-    if (!d.rows.length) return setMsg('importMsg','ชีตยังไม่มีข้อมูล','err');
-    if (!quiet) setMsg('importMsg','โหลดจากชีตแล้ว '+d.rows.length.toLocaleString()+' แถว','ok');
-    renderDash(d, 'ข้อมูลทั้งหมดในชีต '+(d.name||''));
-  }).catch(function(e){ setMsg('importMsg', errText(e), 'err'); });
-}
-
-/* ---------- แชร์ ---------- */
-$('btnShare').onclick = function(){
-  remember();
-  if (!IS_GAS) return setMsg('shareMsg','โหมดทดลองยังสร้างลิงก์ไม่ได้','err');
-  setMsg('shareMsg','กำลังสร้างลิงก์...');
-  run('createShareLink', sheetUrl()).then(function(url){
-    $('shareUrl').value = url; $('shareBox').classList.remove('hidden');
-    setMsg('shareMsg','ส่งลิงก์นี้ให้คนอื่นเปิดดูได้เลย','ok');
-  }).catch(function(e){ setMsg('shareMsg', errText(e), 'err'); });
-};
-$('btnCopy').onclick = function(){
-  $('shareUrl').select();
-  try { navigator.clipboard.writeText($('shareUrl').value); } catch(e){ document.execCommand('copy'); }
-  setMsg('shareMsg','คัดลอกแล้ว','ok');
-};
-$('btnRevoke').onclick = function(){
-  if (!IS_GAS) return;
-  if (!confirm('ลิงก์แชร์ทุกอันที่เคยส่งไปจะใช้ไม่ได้อีก ยืนยันไหม?')) return;
-  run('revokeShareLinks').then(function(n){
-    $('shareBox').classList.add('hidden');
-    setMsg('shareMsg','ยกเลิกแล้ว '+n+' ลิงก์ (สร้างใหม่ได้ทุกเมื่อ)','ok');
-  }).catch(function(e){ setMsg('shareMsg', errText(e), 'err'); });
-};
-
-/* ---------- Dashboard ---------- */
-function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
-function fmt(n,d){ return (isFinite(n)?n:0).toLocaleString('th-TH',{maximumFractionDigits:d==null?0:d, minimumFractionDigits:d||0}); }
-function money(n){ return '฿' + fmt(n, n>=1000?0:2); }
-function compact(n){ return n>=1e6 ? fmt(n/1e6,1)+'M' : n>=1e4 ? fmt(n/1e3,1)+'K' : fmt(n); }
-var TH_MONTH = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
-function shortDate(iso){ var m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? (+m[3])+' '+TH_MONTH[+m[2]-1] : iso; }
-function longDate(iso){ var m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? shortDate(iso)+' '+(+m[1]+543) : iso; }
-function addDays(iso, n){ var d = new Date(iso+'T00:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); }
-
-function toRecords(d){
-  var m = detectColumns(d.headers);
-  return d.rows.map(function(r){
-    var o = { campaign: m.campaign!==undefined ? String(r[m.campaign]||'(ไม่มีชื่อ)') : '(ทั้งหมด)', date: m.date!==undefined ? toDate(r[m.date]) : '' };
-    NUMERIC.forEach(function(k){ o[k] = m[k]!==undefined ? toNum(r[m[k]]) : 0; });
-    if (m.purchaseValue===undefined && m.roas!==undefined) o.purchaseValue = o.roas * o.spend; // ROAS ของการซื้อ -> มูลค่าการซื้อ
-    return o;
-  }).filter(function(o){ return o.campaign.trim()!=='' && (o.spend || o.impressions || o.results); }); // ข้ามแถวที่ไม่ได้วิ่ง
-}
-
-function renderDash(d, source){
-  var m = detectColumns(d.headers);
-  dashData = { records: toRecords(d), hasVal: m.purchaseValue!==undefined || m.roas!==undefined };
-  $('dash').classList.remove('hidden');
-  if (IS_GAS && !SHARE_TOKEN) $('btnToggleSetup').classList.remove('hidden');
-  $('dashSource').textContent = source;
-  var camps = {}; dashData.records.forEach(function(r){ camps[r.campaign]=1; });
-  var sel = $('fCampaign'), cur = sel.value;
-  sel.innerHTML = '<option value="">ทุกแคมเปญ ('+Object.keys(camps).length+')</option>' +
-    Object.keys(camps).sort().map(function(c){ return '<option'+(c===cur?' selected':'')+'>'+esc(c)+'</option>'; }).join('');
-  var dates = dashData.records.map(function(r){ return r.date; }).filter(function(x){ return /^\d{4}-/.test(x); }).sort();
-  dashData.maxDate = dates[dates.length-1] || '';
-  $('foot').textContent = dates.length ? 'ข้อมูลวันที่ '+longDate(dates[0])+' ถึง '+longDate(dashData.maxDate) : '';
-  drawDash();
-}
-$('fCampaign').onchange = drawDash;
-[].forEach.call(document.querySelectorAll('#range button'), function(b){
-  b.onclick = function(){
-    [].forEach.call(document.querySelectorAll('#range button'), function(x){ x.classList.remove('on'); });
-    b.classList.add('on'); rangeDays = +b.dataset.d; drawDash();
-  };
-});
-$('btnToggleSetup').onclick = function(){
-  var h = $('setup').classList.toggle('hidden');
-  this.textContent = h ? 'แสดงส่วนนำเข้า' : 'ซ่อนส่วนนำเข้า';
-};
-
-function sum(rs,k){ return rs.reduce(function(a,r){ return a+r[k]; },0); }
-function totals(rs){
-  var t = { spend:sum(rs,'spend'), impressions:sum(rs,'impressions'), clicks:sum(rs,'clicks'), results:sum(rs,'results'), purchaseValue:sum(rs,'purchaseValue'), reach:sum(rs,'reach') };
-  t.ctr = t.impressions ? t.clicks/t.impressions*100 : NaN;
-  t.cpc = t.clicks ? t.spend/t.clicks : NaN;
-  t.cpm = t.impressions ? t.spend/t.impressions*1000 : NaN;
-  t.cpr = t.results ? t.spend/t.results : NaN;
-  t.roas = t.spend && t.purchaseValue ? t.purchaseValue/t.spend : NaN;
-  return t;
-}
-function inRange(r, from, to){ return (!from || r.date >= from) && (!to || r.date <= to); }
-function delta(cur, prev, betterUp){
-  if (!isFinite(cur) || !isFinite(prev) || !prev) return '';
-  var p = (cur-prev)/Math.abs(prev)*100, up = p >= 0, good = betterUp ? up : !up;
-  var col = Math.abs(p) < 0.5 ? 'var(--muted)' : (good ? 'var(--ok)' : 'var(--err)');
-  return '<div class="d"><b style="color:'+col+'">'+(up?'▲ ':'▼ ')+fmt(Math.abs(p),1)+'%</b> เทียบ '+rangeDays+' วันก่อนหน้า</div>';
-}
-
-function drawDash(){
-  var f = $('fCampaign').value, hasVal = dashData.hasVal;
-  var to = dashData.maxDate, from = (rangeDays && to) ? addDays(to, -(rangeDays-1)) : '';
-  var base = dashData.records.filter(function(r){ return !f || r.campaign===f; });
-  var rs = base.filter(function(r){ return inRange(r, from, to); });
-  var prev = rangeDays && to ? base.filter(function(r){ return inRange(r, addDays(from, -rangeDays), addDays(from, -1)); }) : [];
-  var t = totals(rs), p = prev.length ? totals(prev) : null;
-  var dd = function(k, up){ return p ? delta(t[k], p[k], up) : ''; };
-  var tile = function(label, val, k, up){ return '<div class="kpi"><div class="l">'+label+'</div><div class="v">'+val+'</div>'+dd(k,up)+'</div>'; };
-
-  $('kpis').innerHTML =
-    '<div class="kpi hero"><div class="l">ยอดใช้จ่าย</div><div class="v">'+money(t.spend)+'</div>'+dd('spend',true)+
-      '<div class="small"><span>อิมเพรสชัน <b>'+compact(t.impressions)+'</b></span><span>คลิกลิงก์ <b>'+compact(t.clicks)+'</b></span><span>CPM <b>'+(isFinite(t.cpm)?'฿'+fmt(t.cpm,2):'-')+'</b></span></div></div>' +
-    tile('ผลลัพธ์', fmt(t.results), 'results', true) +
-    tile('ต้นทุนต่อผลลัพธ์', isFinite(t.cpr)?'฿'+fmt(t.cpr,2):'-', 'cpr', false) +
-    tile('CTR ลิงก์', isFinite(t.ctr)?fmt(t.ctr,2)+'%':'-', 'ctr', true) +
-    (hasVal ? tile('ROAS การซื้อ', isFinite(t.roas)?fmt(t.roas,2)+'x':'-', 'roas', true)
-            : tile('CPC ลิงก์', isFinite(t.cpc)?'฿'+fmt(t.cpc,2):'-', 'cpc', false));
-
-  // รายวัน (เติมวันที่ไม่มีข้อมูลเป็น 0 ให้แกนเวลาต่อเนื่อง)
-  var byDay = {};
-  rs.forEach(function(r){ var o=byDay[r.date]||(byDay[r.date]={spend:0,results:0,clicks:0,impressions:0}); o.spend+=r.spend; o.results+=r.results; o.clicks+=r.clicks; o.impressions+=r.impressions; });
-  var days = Object.keys(byDay).filter(function(d){ return /^\d{4}-/.test(d); }).sort();
-  if (days.length > 1) { var all=[], cur=days[0]; while (cur <= days[days.length-1] && all.length < 1000) { all.push(cur); cur = addDays(cur,1); } days = all; }
-  var g = function(d,k){ return byDay[d] ? byDay[d][k] : 0; };
-  var labels = days.map(shortDate);
-  barChart('cSpend', labels, days.map(function(d){ return g(d,'spend'); }), function(v){ return '฿'+fmt(v,2); }, days);
-  lineChart('cResults', labels, days.map(function(d){ return g(d,'results'); }), function(v){ return fmt(v); }, days);
-  lineChart('cCpr', labels, days.map(function(d){ return g(d,'results') ? g(d,'spend')/g(d,'results') : null; }), function(v){ return '฿'+fmt(v,2); }, days);
-  lineChart('cCtr', labels, days.map(function(d){ return g(d,'impressions') ? g(d,'clicks')/g(d,'impressions')*100 : null; }), function(v){ return fmt(v,2)+'%'; }, days);
-
-  // ตามแคมเปญ (ในช่วงวันที่เลือก)
-  var byC = {};
-  dashData.records.filter(function(r){ return inRange(r, from, to); }).forEach(function(r){ (byC[r.campaign] || (byC[r.campaign] = [])).push(r); });
-  var rows = Object.keys(byC).map(function(c){ var x = totals(byC[c]); x.name = c; return x; }).filter(function(x){ return x.spend > 0; });
-  hbarChart('cCampaign', rows.slice().sort(function(a,b){ return b.spend-a.spend; }).slice(0,10), f);
-
-  var cols = [['name','แคมเปญ'],['spend','ยอดใช้จ่าย'],['impressions','อิมเพรสชัน'],['clicks','คลิกลิงก์'],['ctr','CTR'],['cpc','CPC'],['results','ผลลัพธ์'],['cpr','ต้นทุน/ผลลัพธ์']];
-  if (hasVal) cols.push(['roas','ROAS']);
-  rows.sort(function(a,b){ var x=a[sortKey], y=b[sortKey]; if (sortKey==='name') return sortDir*String(x).localeCompare(String(y),'th'); x=isFinite(x)?x:-Infinity; y=isFinite(y)?y:-Infinity; return sortDir*(x-y); });
-  var maxSpend = Math.max.apply(null, rows.map(function(r){ return r.spend; }).concat([1]));
-  var cell = function(r,k){
-    var v = r[k];
-    if (k==='name') return esc(v);
-    if (!isFinite(v)) return '<span style="color:var(--faint)">-</span>';
-    if (k==='spend') return '<div class="barcell"><i style="width:'+Math.max(2,Math.round(v/maxSpend*60))+'px"></i>'+fmt(v,2)+'</div>';
-    if (k==='ctr') return fmt(v,2)+'%';
-    if (k==='roas') return fmt(v,2)+'x';
-    if (k==='cpc'||k==='cpr') return fmt(v,2);
-    return fmt(v);
-  };
-  $('tbl').innerHTML = '<tr>'+cols.map(function(c){ return '<th data-k="'+c[0]+'" class="'+(c[0]===sortKey?'sorted':'')+'">'+c[1]+(c[0]===sortKey?(sortDir<0?' ↓':' ↑'):'')+'</th>'; }).join('')+'</tr>' +
-    (rows.length ? rows.map(function(r){ return '<tr'+(f&&r.name!==f?' style="opacity:.4"':'')+'>'+cols.map(function(c){ return '<td>'+cell(r,c[0])+'</td>'; }).join('')+'</tr>'; }).join('')
-                 : '<tr><td colspan="'+cols.length+'" style="text-align:center;color:var(--muted)">ไม่มีการใช้จ่ายในช่วงนี้</td></tr>');
-  [].forEach.call($('tbl').querySelectorAll('th'), function(th){
-    th.onclick = function(){ var k = th.dataset.k; if (k===sortKey) sortDir = -sortDir; else { sortKey = k; sortDir = k==='name'?1:-1; } drawDash(); };
+  }
+  function show(r){
+    lastRes=r;
+    $('preview').classList.remove('hide');
+    $('pvTitle').textContent=r.applied?'ลงชีตเรียบร้อยแล้ว ✓':'ตัวอย่างก่อนลงชีต';
+    $('pvSub').textContent='ชีต “'+r.sheet+'” แท็บ “'+r.tab+'” · จับคู่ด้วย “'+r.keyCsv+'” กับ “'+r.keySheet+'”'+(r.byDate?' และวันที่':'');
+    $('nUp').textContent=r.updated; $('nAdd').textContent=r.added; $('nSame').textContent=r.unchanged;
+    var tb=$('pvMap'); tb.innerHTML='';
+    var rows=[{label:'ชื่อคอนเทนต์ (ใช้จับคู่)',csv:r.keyCsv,sheet:r.keySheet}];
+    if(r.byDate) rows.push({label:'วันที่ (ใช้จับคู่)',csv:r.dateCsv,sheet:r.dateSheet});
+    rows.concat(r.fields).forEach(function(f){ var tr=document.createElement('tr'); [f.label,f.csv,f.sheet].forEach(function(t){ var td=document.createElement('td'); td.textContent=t; tr.appendChild(td); }); tb.appendChild(tr); });
+    if(r.added&&!r.applied){ $('pvNew').classList.remove('hide'); $('pvNew').textContent='จะเพิ่มแถวใหม่ต่อท้ายชีต เช่น '+r.newNames.join(', ')+(r.added>r.newNames.length?' และอื่น ๆ':'')+' ถ้าชื่อควรตรงกับแถวเดิม ให้แก้ชื่อในชีตให้ตรงกับใน Ads Manager ก่อน'; }
+    else $('pvNew').classList.add('hide');
+    $('apply').classList.toggle('hide',r.applied||(!r.updated&&!r.added));
+    $('openDash').classList.toggle('hide',!r.applied);
+    say('msg2', r.applied?'อัปเดต '+r.updated+' แถว เพิ่ม '+r.added+' แถว':'' , r.applied?'ok':'');
+  }
+  $('check').addEventListener('click',function(){
+    var b=this; b.disabled=true; say('msg','กำลังตรวจสอบชีต…');
+    call(false).then(function(r){ say('msg',''); show(r); $('preview').scrollIntoView({behavior:'smooth',block:'start'}); },function(e){ say('msg',friendly(e),'err'); }).then(function(){ b.disabled=false; });
   });
-}
-
-/* ---------- สไตล์กราฟ ---------- */
-var C = { brand:'#257de0', brandHover:'#1a66bd', brandFill:'rgba(37,125,224,.10)', muted:'#c9dcf5', grid:'#eef0f3', tick:'#8a8f98', ink:'#191919', axis:'#d9dce1' };
-function baseOptions(fmtV, isoDays){
-  return {
-    responsive:true, maintainAspectRatio:false, animation:{ duration:300 },
-    interaction:{ mode:'index', intersect:false },
-    layout:{ padding:{ top:6 } },
-    plugins:{
-      legend:{ display:false },
-      tooltip:{
-        backgroundColor:'#191919', titleColor:'#fff', bodyColor:'#fff', padding:10, cornerRadius:8, displayColors:false,
-        titleFont:{ family:'Sarabun', weight:'600', size:13 }, bodyFont:{ family:'Sarabun', size:14 },
-        callbacks:{
-          title:function(it){ var i = it[0].dataIndex; return isoDays && isoDays[i] ? longDate(isoDays[i]) : it[0].label; },
-          label:function(c){ return c.raw==null ? 'ไม่มีข้อมูล' : fmtV(c.raw); }
-        }
-      }
-    },
-    scales:{
-      x:{ grid:{ display:false }, border:{ color:C.axis }, ticks:{ color:C.tick, maxRotation:0, autoSkipPadding:14, font:{ family:'Sarabun', size:12 } } },
-      y:{ beginAtZero:true, grid:{ color:C.grid }, border:{ display:false }, ticks:{ color:C.tick, maxTicksLimit:5, padding:8, font:{ family:'Sarabun', size:12 }, callback:function(v){ return fmtV(v).replace(/\.00(?=%|$)/,''); } } }
-    }
-  };
-}
-function draw(id, cfg){ if (charts[id]) charts[id].destroy(); charts[id] = new Chart($(id), cfg); }
-function barChart(id, labels, data, fmtV, isoDays){
-  draw(id, { type:'bar', data:{ labels:labels, datasets:[{ data:data, backgroundColor:C.brand, hoverBackgroundColor:C.brandHover,
-    borderRadius:{ topLeft:4, topRight:4 }, borderSkipped:'bottom', maxBarThickness:32, categoryPercentage:.8, barPercentage:.9 }] }, options:baseOptions(fmtV, isoDays) });
-}
-function lineChart(id, labels, data, fmtV, isoDays){
-  draw(id, { type:'line', data:{ labels:labels, datasets:[{ data:data, borderColor:C.brand, borderWidth:2, tension:.25, spanGaps:true,
-    fill:'origin', backgroundColor:C.brandFill,
-    pointRadius: data.length > 20 ? 0 : 4, pointBackgroundColor:C.brand, pointBorderColor:'#fff', pointBorderWidth:2, pointHoverRadius:6, pointHitRadius:14 }] }, options:baseOptions(fmtV, isoDays) });
-}
-var endLabels = { id:'endLabels', afterDatasetsDraw:function(chart){
-  var ctx = chart.ctx; ctx.save(); ctx.font = '500 12px Sarabun, sans-serif'; ctx.fillStyle = C.ink; ctx.textBaseline = 'middle';
-  chart.getDatasetMeta(0).data.forEach(function(bar, i){ ctx.fillText('฿'+fmt(chart.data.datasets[0].data[i]), bar.x + 6, bar.y); });
-  ctx.restore();
-} };
-function hbarChart(id, rows, focus){
-  var o = baseOptions(function(v){ return '฿'+fmt(v,2); });
-  o.indexAxis = 'y'; o.interaction = { mode:'nearest', axis:'y', intersect:false };
-  o.layout.padding.right = 80;
-  o.scales = {
-    x:{ beginAtZero:true, grid:{ color:C.grid }, border:{ display:false }, ticks:{ color:C.tick, maxTicksLimit:5, font:{ family:'Sarabun', size:12 }, callback:function(v){ return '฿'+compact(v); } } },
-    y:{ grid:{ display:false }, border:{ color:C.axis }, ticks:{ color:C.ink, font:{ family:'Sarabun', size:13 }, callback:function(v,i){ var s = rows[i] ? rows[i].name : ''; return s.length>42 ? s.slice(0,41)+'…' : s; } } }
-  };
-  o.plugins.tooltip.callbacks.title = function(it){ return rows[it[0].dataIndex].name; };
-  o.plugins.tooltip.callbacks.label = function(c){ var r = rows[c.dataIndex];
-    var out = ['ยอดใช้จ่าย ฿'+fmt(r.spend,2), 'ผลลัพธ์ '+fmt(r.results)+(isFinite(r.cpr)?' (฿'+fmt(r.cpr,2)+' ต่อผลลัพธ์)':'')];
-    if (isFinite(r.roas)) out.push('ROAS '+fmt(r.roas,2)+'x'); return out; };
-  draw(id, { type:'bar', plugins:[endLabels], data:{ labels:rows.map(function(r){ return r.name; }), datasets:[{ data:rows.map(function(r){ return r.spend; }),
-    backgroundColor:rows.map(function(r){ return (!focus || r.name===focus) ? C.brand : C.muted; }),
-    borderRadius:{ topRight:4, bottomRight:4 }, borderSkipped:'left', maxBarThickness:24 }] }, options:o });
-}
-if (window.Chart) { Chart.defaults.font.family = "'Sarabun', sans-serif"; Chart.defaults.color = C.tick; }
-boot();
+  $('apply').addEventListener('click',function(){
+    var b=this; b.disabled=true; say('msg2','กำลังลงชีต…');
+    call(true).then(show,function(e){ say('msg2',friendly(e),'err'); }).then(function(){ b.disabled=false; });
+  });
+})();
 </script>
 </body>
 </html>
