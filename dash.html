@@ -264,6 +264,7 @@ document.getElementById('pwForm').addEventListener('submit',function(ev){ev.prev
 
   <div id="dash" class="hide">
     <section class="card filters reveal">
+      <label id="tabWrap" class="hide">แท็บ <select id="tabSel" aria-label="เลือกแท็บในชีต"></select></label>
       <div class="seg" id="level" role="group" aria-label="ระดับการวิเคราะห์"></div>
       <div class="seg" id="preset" role="group" aria-label="ช่วงเวลา">
         <button data-d="7">7 วัน</button><button data-d="14">14 วัน</button><button data-d="30">30 วัน</button><button data-d="0" class="on">ทั้งหมด</button>
@@ -706,7 +707,7 @@ function sheetUrl(u){const id=(u.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/)||[
 async function load(u){
   const api=sheetUrl(u);if(!api){msg('ลิงก์นี้ไม่ใช่ลิงก์ Google Sheet',true);return}
   msg('กำลังโหลดข้อมูลจากชีท…');
-  if(GAS){google.script.run.withSuccessHandler(d=>{try{lastUrl=u;try{localStorage.setItem('fbads.url',u)}catch(e){};ingestTable([d.headers].concat(d.rows),d.name+(d.tab?' · '+d.tab:''))}catch(e){msg(e.message,true)}}).withFailureHandler(e=>{if(PW.isNeed(e)){msg('');PW.ask().then(()=>load(u))}else{const m=String(e&&e.message||e);msg(/NOT_SHARED/.test(m)?'เปิดชีตไม่ได้ ให้ตั้งค่าแชร์ชีตเป็น “ทุกคนที่มีลิงก์” แล้วลองใหม่':m,true)}}).getSheetTable(u,PW.get());return}
+  if(GAS){google.script.run.withSuccessHandler(d=>{try{lastUrl=u;try{localStorage.setItem('fbads.url',u)}catch(e){};ingestTable([d.headers].concat(d.rows),d.name+(d.tab?' · '+d.tab:''));renderTabs(d,u)}catch(e){msg(e.message,true)}}).withFailureHandler(e=>{if(PW.isNeed(e)){msg('');PW.ask().then(()=>load(u))}else{const m=String(e&&e.message||e);msg(/NOT_SHARED/.test(m)?'เปิดชีตไม่ได้ ให้ตั้งค่าแชร์ชีตเป็น “ทุกคนที่มีลิงก์” แล้วลองใหม่':m,true)}}).getSheetTable(u,PW.get());return}
   try{const r=await fetch(api+'&_='+Date.now());const t=await r.text();
     if(!r.ok||/^\s*<(!doctype|html)/i.test(t))throw new Error('เปิดชีทไม่ได้ ตรวจว่าแชร์เป็น “ทุกคนที่มีลิงก์ดูได้” แล้ว');
     lastUrl=u;try{localStorage.setItem('fbads.url',u)}catch(e){}
@@ -720,6 +721,11 @@ $('file').addEventListener('change',e=>openFile(e.target.files[0]));
 addEventListener('dragover',e=>{e.preventDefault();$('loader').classList.add('drop')});
 addEventListener('dragleave',e=>{if(!e.relatedTarget)$('loader').classList.remove('drop')});
 addEventListener('drop',e=>{e.preventDefault();$('loader').classList.remove('drop');const f=e.dataTransfer.files[0];if(f&&/csv|text/.test(f.type+f.name))openFile(f)});
+
+/* ---------- tab picker ---------- */
+function renderTabs(d,u){const w=$('tabWrap'),s=$('tabSel');if(!d.tabs||d.tabs.length<2){w.classList.add('hide');return}
+  s.innerHTML='';d.tabs.forEach(t=>{const o=document.createElement('option');o.value=t.gid;o.textContent=t.name+(t.images?' 🖼️':'');if(String(t.gid)===String(d.gid))o.selected=true;s.appendChild(o)});w.classList.remove('hide')}
+$('tabSel').addEventListener('change',e=>{if(!lastUrl)return;const nu=lastUrl.replace(/[#?&]gid=\d+/g,'').replace(/[?#]$/,'')+'#gid='+e.target.value;$('url').value=nu;load(nu)});
 
 /* ---------- demo ---------- */
 $('demo').addEventListener('click',()=>{lastUrl='';

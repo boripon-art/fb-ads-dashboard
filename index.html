@@ -146,6 +146,7 @@ document.getElementById('pwForm').addEventListener('submit',function(ev){ev.prev
   <div class="card hide" id="preview">
     <h3 style="margin:0 0 4px" id="pvTitle">ตัวอย่างก่อนลงชีต</h3>
     <div class="mute" id="pvSub"></div>
+    <label class="mute" id="pvTabWrap" style="display:block;margin-top:8px">ลงในแท็บ <select id="pvTab" style="font:inherit;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--solid);color:var(--ink)"></select></label>
     <div class="stats">
       <div class="stat u"><b id="nUp">0</b>อัปเดตแถวเดิม</div>
       <div class="stat a"><b id="nAdd">0</b>เพิ่มแถวใหม่</div>
@@ -213,6 +214,8 @@ document.getElementById('pwForm').addEventListener('submit',function(ev){ev.prev
     $('pvTitle').textContent=r.applied?'ลงชีตเรียบร้อยแล้ว ✓':'ตัวอย่างก่อนลงชีต';
     $('pvSub').textContent='ชีต “'+r.sheet+'” แท็บ “'+r.tab+'” · จับคู่ด้วย “'+r.keyCsv+'” กับ “'+r.keySheet+'”'+(r.byDate?' และวันที่':'');
     $('nUp').textContent=r.updated; $('nAdd').textContent=r.added; $('nSame').textContent=r.unchanged;
+    var sel=$('pvTab'); sel.innerHTML=''; (r.tabs||[]).forEach(function(t){ var o=document.createElement('option'); o.value=t.gid; o.textContent=t.name; if(String(t.gid)===String(r.gid)) o.selected=true; sel.appendChild(o); });
+    $('pvTabWrap').classList.toggle('hide',!(r.tabs&&r.tabs.length>1)||r.applied);
     var tb=$('pvMap'); tb.innerHTML='';
     var rows=[{label:'ชื่อคอนเทนต์ (ใช้จับคู่)',csv:r.keyCsv,sheet:r.keySheet}];
     if(r.byDate) rows.push({label:'วันที่ (ใช้จับคู่)',csv:r.dateCsv,sheet:r.dateSheet});
@@ -223,6 +226,10 @@ document.getElementById('pwForm').addEventListener('submit',function(ev){ev.prev
     $('openDash').classList.toggle('hide',!r.applied);
     say('msg2', r.applied?'อัปเดต '+r.updated+' แถว เพิ่ม '+r.added+' แถว':'' , r.applied?'ok':'');
   }
+  $('pvTab').addEventListener('change',function(){
+    var nu=sheetUrl().replace(/[#?&]gid=\d+/g,'').replace(/[?#]$/,'')+'#gid='+this.value;
+    $('sheet').value=nu; try{localStorage.setItem('fbads_sheet_url',nu)}catch(e){}; setDash(); $('check').click();
+  });
   $('check').addEventListener('click',function(){
     var b=this; b.disabled=true; say('msg','กำลังตรวจสอบชีต…');
     call(false).then(function(r){ say('msg',''); show(r); $('preview').scrollIntoView({behavior:'smooth',block:'start'}); },function(e){ say('msg',friendly(e),'err'); }).then(function(){ b.disabled=false; });
