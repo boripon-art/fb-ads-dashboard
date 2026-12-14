@@ -96,6 +96,10 @@ h1 em{font-style:normal;background:var(--acc);-webkit-background-clip:text;backg
 
 /* layout */
 .hide{display:none!important}
+.tabbar{display:flex;gap:8px;overflow-x:auto;padding:14px 2px 12px;scrollbar-width:thin}
+.tabbar button{flex:0 0 auto;border:1px solid var(--line);background:var(--panel-solid);color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
+.tabbar button.on{background:var(--ink);color:var(--panel-solid);border-color:var(--ink)}
+.tabbar button:disabled{opacity:.6;cursor:wait}
 section{margin-top:22px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--shadow);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .reveal{opacity:0;transform:translateY(14px);animation:rise .6s cubic-bezier(.2,.7,.2,1) forwards}
@@ -264,8 +268,8 @@ document.getElementById('pwForm').addEventListener('submit',function(ev){ev.prev
   </div>
 
   <div id="dash" class="hide">
+    <nav id="tabBar" class="tabbar hide" aria-label="แท็บในชีต"></nav>
     <section class="card filters reveal">
-      <label id="tabWrap" class="hide">แท็บ <select id="tabSel" aria-label="เลือกแท็บในชีต"></select></label>
       <div class="seg" id="level" role="group" aria-label="ระดับการวิเคราะห์"></div>
       <div class="seg" id="preset" role="group" aria-label="ช่วงเวลา">
         <button data-d="7">7 วัน</button><button data-d="14">14 วัน</button><button data-d="30">30 วัน</button><button data-d="0" class="on">ทั้งหมด</button>
@@ -708,7 +712,8 @@ function sheetUrl(u){const id=(u.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/)||[
 async function load(u){
   const api=sheetUrl(u);if(!api){msg('ลิงก์นี้ไม่ใช่ลิงก์ Google Sheet',true);return}
   msg('กำลังโหลดข้อมูลจากชีท…');
-  if(GAS){google.script.run.withSuccessHandler(d=>{try{lastUrl=u;try{localStorage.setItem('fbads.url',u)}catch(e){};ingestTable([d.headers].concat(d.rows),d.name+(d.tab?' · '+d.tab:''));renderTabs(d,u)}catch(e){msg(e.message,true)}}).withFailureHandler(e=>{if(PW.isNeed(e)){msg('');PW.ask().then(()=>load(u))}else{const m=String(e&&e.message||e);msg(/NOT_SHARED/.test(m)?'เปิดชีตไม่ได้ ให้ตั้งค่าแชร์ชีตเป็น “ทุกคนที่มีลิงก์” แล้วลองใหม่':m,true)}}).getSheetTable(u,PW.get());return}
+  if(GAS){const ck='u:'+u,c=cacheGet(ck);if(c){try{lastUrl=u;showTable(JSON.parse(c));msg('');toast('กำลังอัปเดตข้อมูลล่าสุด…')}catch(e){}}
+    google.script.run.withSuccessHandler(d=>{try{lastUrl=u;try{localStorage.setItem('fbads.url',u)}catch(e){};const j=JSON.stringify(d);if(j!==c)showTable(d);else toast('ข้อมูลล่าสุดแล้ว');cachePut(ck,j)}catch(e){msg(e.message,true)}}).withFailureHandler(e=>{tabBusy(false);if(PW.isNeed(e)){msg('');PW.ask().then(()=>load(u))}else{const m=String(e&&e.message||e);msg(/NOT_SHARED/.test(m)?'เปิดชีตไม่ได้ ให้ตั้งค่าแชร์ชีตเป็น “ทุกคนที่มีลิงก์” แล้วลองใหม่':m,true)}}).getSheetTable(u,PW.get());return}
   try{const r=await fetch(api+'&_='+Date.now());const t=await r.text();
     if(!r.ok||/^\s*<(!doctype|html)/i.test(t))throw new Error('เปิดชีทไม่ได้ ตรวจว่าแชร์เป็น “ทุกคนที่มีลิงก์ดูได้” แล้ว');
     lastUrl=u;try{localStorage.setItem('fbads.url',u)}catch(e){}
@@ -725,9 +730,15 @@ addEventListener('drop',e=>{e.preventDefault();$('loader').classList.remove('dro
 
 /* ---------- share (view-only link) ---------- */
 const VIEW=(new URLSearchParams(location.search).get('v')||'').replace(/[^a-z0-9]/gi,'');
-function loadShared(t){msg('กำลังโหลดแดชบอร์ด…');
-  google.script.run.withSuccessHandler(d=>{try{ingestTable([d.headers].concat(d.rows),d.name+(d.tab?' · '+d.tab:''))}catch(e){msg(e.message,true)}})
-  .withFailureHandler(e=>{const m=String(e&&e.message||e);$('hero').classList.remove('hide');msg(/SHARE_GONE/.test(m)?'ลิงก์แชร์นี้ถูกยกเลิกหรือไม่ถูกต้อง ขอลิงก์ใหม่จากเจ้าของ':m,true)}).getSharedTable(t)}
+let VIEW_GID=(new URLSearchParams(location.search).get('g')||'').replace(/\D/g,'');
+function loadShared(t,g){if(g!==undefined)VIEW_GID=String(g||'');const ck='v:'+t+':'+VIEW_GID,c=cacheGet(ck);
+  if(c){try{showTable(JSON.parse(c));msg('');toast('กำลังอัปเดตข้อมูลล่าสุด…')}catch(e){}}else msg('กำลังโหลดแดชบอร์ด…');
+  google.script.run.withSuccessHandler(d=>{try{const j=JSON.stringify(d);if(j!==c)showTable(d);else toast('ข้อมูลล่าสุดแล้ว');cachePut(ck,j)}catch(e){msg(e.message,true)}})
+  .withFailureHandler(e=>{const m=String(e&&e.message||e);tabBusy(false);if(c)return toast('อัปเดตไม่สำเร็จ แสดงข้อมูลที่จำไว้',true);$('hero').classList.remove('hide');msg(/SHARE_GONE/.test(m)?'ลิงก์แชร์นี้ถูกยกเลิกหรือไม่ถูกต้อง ขอลิงก์ใหม่จากเจ้าของ':m,true)}).getSharedTable(t,VIEW_GID)}
+const CK='fbads_c:';
+function cacheGet(k){try{return localStorage.getItem(CK+k)}catch(e){return null}}
+function cachePut(k,v){try{localStorage.setItem(CK+k,v)}catch(e){try{Object.keys(localStorage).filter(x=>x.indexOf(CK)===0).forEach(x=>localStorage.removeItem(x));localStorage.setItem(CK+k,v)}catch(e2){}}}
+function showTable(d){ingestTable([d.headers].concat(d.rows),d.name+(d.tab?' · '+d.tab:''));renderTabs(d)}
 async function shareLink(url){const title='แดชบอร์ดแอด';
   if(navigator.share&&/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)){try{await navigator.share({title,url});return}catch(e){if(e&&e.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(url);toast('คัดลอกลิงก์แล้ว ส่งให้ใครก็เปิดดูได้เลย')}catch(e){prompt('คัดลอกลิงก์นี้',url)}}
@@ -739,9 +750,13 @@ $('share').onclick=()=>{if(VIEW)return shareLink(location.href);
   go()};
 
 /* ---------- tab picker ---------- */
-function renderTabs(d,u){const w=$('tabWrap'),s=$('tabSel');if(!d.tabs||d.tabs.length<2){w.classList.add('hide');return}
-  s.innerHTML='';d.tabs.forEach(t=>{const o=document.createElement('option');o.value=t.gid;o.textContent=t.name+(t.images?' 🖼️':'');if(String(t.gid)===String(d.gid))o.selected=true;s.appendChild(o)});w.classList.remove('hide')}
-$('tabSel').addEventListener('change',e=>{if(!lastUrl)return;const nu=lastUrl.replace(/[#?&]gid=\d+/g,'').replace(/[?#]$/,'')+'#gid='+e.target.value;$('url').value=nu;load(nu)});
+function tabBusy(b){document.querySelectorAll('#tabBar button').forEach(x=>x.disabled=b)}
+function renderTabs(d){const w=$('tabBar');w.innerHTML='';if(!d.tabs||d.tabs.length<2){w.classList.add('hide');return}
+  d.tabs.forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=t.name;if(String(t.gid)===String(d.gid))b.className='on';
+    b.onclick=()=>{if(b.classList.contains('on'))return;w.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));tabBusy(true);
+      if(VIEW){const q=new URLSearchParams(location.search);q.set('g',t.gid);history.replaceState(null,'','?'+q);loadShared(VIEW,t.gid)}
+      else if(lastUrl){const nu=lastUrl.replace(/[#?&]gid=\d+/g,'').replace(/[?#]$/,'')+'#gid='+t.gid;$('url').value=nu;load(nu)}};
+    w.appendChild(b)});w.classList.remove('hide')}
 
 /* ---------- demo ---------- */
 $('demo').addEventListener('click',()=>{lastUrl='';
