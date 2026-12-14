@@ -96,6 +96,19 @@ h1 em{font-style:normal;background:var(--acc);-webkit-background-clip:text;backg
 
 /* layout */
 .hide{display:none!important}
+.smodal{position:fixed;inset:0;z-index:9998;background:rgba(10,12,20,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:16px}
+.sbox{background:var(--panel-solid);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:20px;width:100%;max-width:460px;max-height:90vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.shead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.shead button{border:0;background:none;font-size:18px;cursor:pointer;color:var(--ink)}
+#sForm{display:grid;gap:10px}#sForm label{display:grid;gap:4px;font-size:14px;font-weight:600}#sForm small,.smuted{color:var(--muted,#889);font-weight:400;font-size:13px}
+.sbox input,.sbox select{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:transparent;color:inherit}
+.sbox .pri{padding:11px;border:0;border-radius:12px;background:#4f6bff;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.ssub{margin:16px 0 6px;font-weight:700;font-size:14px}
+.srow{display:flex;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.srow>div{flex:1;min-width:0;display:grid}.srow span{font-size:12px;color:var(--muted,#889);overflow:hidden;text-overflow:ellipsis}
+.srow button{border:1px solid var(--line);background:none;color:inherit;border-radius:9px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}.srow .danger{color:#d33}
+.vnote{margin:12px 0 0;font-size:13px;color:var(--muted,#889)}
+#wm{position:fixed;inset:0;z-index:50;pointer-events:none;background-repeat:repeat}
+body.viewonly{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}body.viewonly img{-webkit-user-drag:none;pointer-events:auto}
+@media print{body.viewonly *{display:none!important}}
 .tabbar{display:flex;gap:8px;overflow-x:auto;padding:14px 2px 12px;scrollbar-width:thin}
 .tabbar button{flex:0 0 auto;border:1px solid var(--line);background:var(--panel-solid);color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
 .tabbar button.on{background:var(--ink);color:var(--panel-solid);border-color:var(--ink)}
@@ -202,6 +215,28 @@ footer{text-align:center;color:var(--mute);font-size:12.5px;margin-top:40px}
 </style>
 </head>
 <body>
+<div id="shareModal" class="smodal" style="display:none">
+ <div class="sbox" role="dialog" aria-label="แชร์แดชบอร์ด">
+  <div class="shead"><b>🔗 แชร์แดชบอร์ด (ดูอย่างเดียว)</b><button type="button" id="sClose" class="ghost" aria-label="ปิด">✕</button></div>
+  <form id="sForm">
+   <label>ส่งให้ใคร <small>(จะขึ้นเป็นลายน้ำบนหน้าจอ)</small><input id="sLabel" maxlength="60" placeholder="เช่น ลูกค้า A, ทีมขาย"></label>
+   <label>รหัสผ่าน <small>(ไม่ใส่ก็ได้)</small><input id="sPw" type="text" maxlength="64" autocomplete="off" placeholder="คนเปิดต้องใส่รหัสนี้"></label>
+   <label>หมดอายุ<select id="sDays"><option value="0">ไม่หมดอายุ</option><option value="1">1 วัน</option><option value="3">3 วัน</option><option value="7" selected>7 วัน</option><option value="30">30 วัน</option><option value="90">90 วัน</option></select></label>
+   <button id="sGo" type="submit" class="pri">สร้างลิงก์</button>
+  </form>
+  <div class="ssub">ลิงก์ที่แชร์ไว้</div>
+  <div id="sList"></div>
+ </div>
+</div>
+<div id="vGate" class="smodal" style="display:none">
+ <form id="vForm" class="sbox" style="max-width:340px;text-align:center">
+  <div style="font-size:34px">🔒</div><h3 style="margin:8px 0 4px">ลิงก์นี้มีรหัสผ่าน</h3><p class="smuted" style="margin:0 0 12px">ขอรหัสจากคนที่ส่งลิงก์ให้</p>
+  <input id="vIn" type="password" autocomplete="off" style="text-align:center;font-size:18px" aria-label="รหัสผ่าน">
+  <p id="vErr" style="color:#d33;font-size:13px;min-height:18px;margin:8px 0"></p>
+  <button type="submit" class="pri" style="width:100%">เปิดดู</button>
+ </form>
+</div>
+<div id="wm" class="hide" aria-hidden="true"></div>
 <div id="pwGate" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(10,12,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:20px">
  <form id="pwForm" style="background:#fff;color:#111;border-radius:18px;padding:26px 22px;max-width:360px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.35);text-align:center;font-family:inherit">
   <div style="font-size:34px;line-height:1">🔒</div>
@@ -268,6 +303,7 @@ document.getElementById('pwForm').addEventListener('submit',function(ev){ev.prev
   </div>
 
   <div id="dash" class="hide">
+    <p id="vNote" class="vnote hide"></p>
     <nav id="tabBar" class="tabbar hide" aria-label="แท็บในชีต"></nav>
     <section class="card filters reveal">
       <div class="seg" id="level" role="group" aria-label="ระดับการวิเคราะห์"></div>
@@ -733,32 +769,66 @@ addEventListener('drop',e=>{e.preventDefault();$('loader').classList.remove('dro
 /* ---------- share (view-only link) ---------- */
 const VIEW=(new URLSearchParams(location.search).get('v')||'').replace(/[^a-z0-9]/gi,'');
 let VIEW_GID=(new URLSearchParams(location.search).get('g')||'').replace(/\D/g,'');
+const VPK='fbads_vpw:';function vpw(){try{return sessionStorage.getItem(VPK+VIEW)||''}catch(e){return ''}}
 function loadShared(t,g){if(g!==undefined)VIEW_GID=String(g||'');
-  twoPhase('v:'+t+':'+VIEW_GID,(ok,f)=>google.script.run.withSuccessHandler(ok).withFailureHandler(f).getSharedTable(t,VIEW_GID,true),
-    (ok,f)=>google.script.run.withSuccessHandler(ok).withFailureHandler(f).getSharedImages(t,VIEW_GID),null,
-    (e,had)=>{const m=String(e&&e.message||e);tabBusy(false);if(had)return toast('อัปเดตไม่สำเร็จ แสดงข้อมูลที่จำไว้',true);$('hero').classList.remove('hide');msg(/SHARE_GONE/.test(m)?'ลิงก์แชร์นี้ถูกยกเลิกหรือไม่ถูกต้อง ขอลิงก์ใหม่จากเจ้าของ':m,true)})}
+  twoPhase('v:'+t+':'+VIEW_GID,(ok,f)=>google.script.run.withSuccessHandler(ok).withFailureHandler(f).getSharedTable(t,VIEW_GID,true,vpw()),
+    (ok,f)=>google.script.run.withSuccessHandler(ok).withFailureHandler(f).getSharedImages(t,VIEW_GID,vpw()),d=>{if(d&&d.share)applyShareInfo(d.share)},
+    (e,had)=>{const m=String(e&&e.message||e);tabBusy(false);
+      if(/SHARE_(PASS|LOCKED|EXPIRED|GONE)/.test(m)){cacheDel('v:'+t+':');$('dash').classList.add('hide');$('hero').classList.remove('hide')}
+      if(/SHARE_PASS/.test(m)){msg('');return askViewPw(!!vpw())}
+      if(/SHARE_LOCKED/.test(m))return msg('ใส่รหัสผิดหลายครั้ง ลองใหม่ในอีก 15 นาที',true);
+      if(/SHARE_EXPIRED/.test(m))return msg('ลิงก์นี้หมดอายุแล้ว ขอลิงก์ใหม่จากเจ้าของ',true);
+      if(/SHARE_GONE/.test(m))return msg('ลิงก์แชร์นี้ถูกยกเลิกหรือไม่ถูกต้อง ขอลิงก์ใหม่จากเจ้าของ',true);
+      if(had)return toast('อัปเดตไม่สำเร็จ แสดงข้อมูลที่จำไว้',true);$('hero').classList.remove('hide');msg(m,true)})}
+function askViewPw(wrong){const g=$('vGate');g.style.display='flex';$('vErr').textContent=wrong?'รหัสไม่ถูกต้อง':'';setTimeout(()=>$('vIn').focus(),60)}
+function applyShareInfo(sh){const n=$('vNote');if(!n)return;const parts=['🔒 ดูอย่างเดียว'];if(sh.exp)parts.push('ใช้ได้ถึง '+new Date(sh.exp).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'}));n.textContent=parts.join(' · ');n.classList.remove('hide');
+  const w=$('wm');if(w){const txt=(sh.label?sh.label+' · ':'')+'ดูอย่างเดียว · '+new Date().toLocaleDateString('th-TH');
+    const svg=`<svg xmlns='http://www.w3.org/2000/svg' width='340' height='200'><text x='20' y='110' transform='rotate(-24 170 100)' font-family='sans-serif' font-size='17' fill='rgba(120,120,140,.16)'>${txt.replace(/[<&>'"]/g,'')}</text></svg>`;
+    w.style.backgroundImage='url("data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)+'")';w.classList.remove('hide')}}
 /* โหลด 2 จังหวะ: ตัวเลขก่อน (เร็ว) แล้วค่อยเติมรูป · มีข้อมูลที่จำไว้ก็โชว์ทันที */
-function twoPhase(ck,getData,getImgs,onData,onFail){const c=cacheGet(ck);let cd=null;
+function twoPhase(ck,getData,getImgs,onData,onFail){const c=cacheGet(ck);let cd=null;const put=(d,j)=>{if(d.share&&d.share.prot)cacheDel(ck);else cachePut(ck,j)};
   if(c){try{cd=JSON.parse(c);onData&&onData(cd);showTable(cd);msg('')}catch(e){cd=null}}else msg('กำลังโหลดข้อมูล…');
   getData(d=>{try{onData&&onData(d);
     if(cd&&cd.rows)d.rows.forEach((row,r)=>row.forEach((v,k)=>{const o=cd.rows[r]&&cd.rows[r][k];if(v==='img:'&&/^img:data:/.test(o||''))row[k]=o}));
     const j=JSON.stringify(d);if(j!==c)showTable(d);
-    if(!d.imgs){cachePut(ck,j);return}
-    getImgs(list=>{let ch=false;(list||[]).forEach(x=>{const row=d.rows[x[0]];if(row&&row[x[1]]!==x[2]){row[x[1]]=x[2];ch=true}});if(ch)showTable(d);cachePut(ck,JSON.stringify(d))},()=>cachePut(ck,j))
+    if(!d.imgs){put(d,j);return}
+    getImgs(list=>{let ch=false;(list||[]).forEach(x=>{const row=d.rows[x[0]];if(row&&row[x[1]]!==x[2]){row[x[1]]=x[2];ch=true}});if(ch)showTable(d);put(d,JSON.stringify(d))},()=>put(d,j))
   }catch(e){msg(e.message,true)}},e=>onFail(e,!!cd))}
 const CK='fbads_c:';
 function cacheGet(k){try{return localStorage.getItem(CK+k)}catch(e){return null}}
+function cacheDel(k){try{Object.keys(localStorage).filter(x=>x.indexOf(CK+k)===0).forEach(x=>localStorage.removeItem(x))}catch(e){}}
 function cachePut(k,v){try{localStorage.setItem(CK+k,v)}catch(e){try{Object.keys(localStorage).filter(x=>x.indexOf(CK)===0).forEach(x=>localStorage.removeItem(x));localStorage.setItem(CK+k,v)}catch(e2){}}}
 function showTable(d){ingestTable([d.headers].concat(d.rows),d.name+(d.tab?' · '+d.tab:''));renderTabs(d)}
 async function shareLink(url){const title='แดชบอร์ดแอด';
   if(navigator.share&&/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)){try{await navigator.share({title,url});return}catch(e){if(e&&e.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(url);toast('คัดลอกลิงก์แล้ว ส่งให้ใครก็เปิดดูได้เลย')}catch(e){prompt('คัดลอกลิงก์นี้',url)}}
-$('share').onclick=()=>{if(VIEW)return shareLink(location.href);
-  if(!lastUrl){toast('โหลดข้อมูลจากชีตก่อน แล้วค่อยกดแชร์',true);return}
-  const b=$('share');b.disabled=true;b.textContent='…';
-  const go=()=>google.script.run.withSuccessHandler(t=>{b.disabled=false;b.textContent='🔗 แชร์';shareLink(location.origin+location.pathname+'?v='+t)})
-    .withFailureHandler(e=>{b.disabled=false;b.textContent='🔗 แชร์';if(PW.isNeed(e))PW.ask().then(go);else toast(String(e&&e.message||e),true)}).createDashShare(lastUrl,PW.get());
+const SHK='fbads_shares';function myShares(){try{return JSON.parse(localStorage.getItem(SHK)||'[]')}catch(e){return []}}
+function saveShares(a){try{localStorage.setItem(SHK,JSON.stringify(a.slice(0,50)))}catch(e){}}
+const shareUrlOf=t=>location.origin+location.pathname+'?v='+t;
+const fmtD=ms=>new Date(ms).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'});
+function renderShares(){const L=myShares(),box=$('sList');if(!L.length){box.innerHTML='<p class="smuted">ยังไม่มีลิงก์ที่แชร์จากเครื่องนี้</p>';return}
+  box.innerHTML=L.map((x,i)=>{const st=x.gone?'<b style="color:#d33">ยกเลิกแล้ว</b>':x.exp&&Date.now()>x.exp?'<b style="color:#d33">หมดอายุ</b>':x.exp?'ถึง '+fmtD(x.exp):'ไม่หมดอายุ';
+    return `<div class="srow"><div><b>${esc(x.label||'(ไม่ระบุผู้รับ)')}</b><span>${esc(x.name||'')}${x.tab?' · '+esc(x.tab):''} · ${st}${x.hasPw?' · 🔑 มีรหัส':''}</span></div>${x.gone?`<button data-del="${i}" class="ghost">ลบ</button>`:`<button data-copy="${i}" class="ghost">คัดลอก</button><button data-rev="${i}" class="ghost danger">ยกเลิก</button>`}</div>`}).join('')}
+function refreshShares(){const L=myShares();if(!L.length)return renderShares();renderShares();
+  google.script.run.withSuccessHandler(info=>{const m={};(info||[]).forEach(o=>m[o.token]=o);saveShares(myShares().map(x=>m[x.token]&&m[x.token].gone?Object.assign(x,{gone:true}):x));renderShares()}).shareInfo(L.map(x=>x.token))}
+$('sList').onclick=ev=>{const L=myShares(),c=ev.target.closest('[data-copy]'),r=ev.target.closest('[data-rev]'),d=ev.target.closest('[data-del]');
+  if(c)return shareLink(shareUrlOf(L[+c.dataset.copy].token));
+  if(d){L.splice(+d.dataset.del,1);saveShares(L);return renderShares()}
+  if(r){const x=L[+r.dataset.rev];r.disabled=true;r.textContent='…';
+    google.script.run.withSuccessHandler(()=>{x.gone=true;saveShares(L);renderShares();toast('ยกเลิกลิงก์แล้ว คนที่มีลิงก์จะเปิดไม่ได้อีก')})
+    .withFailureHandler(e=>{const m=String(e&&e.message||e);if(/SHARE_GONE/.test(m)){x.gone=true;saveShares(L);renderShares()}else{r.disabled=false;r.textContent='ยกเลิก';toast(m,true)}}).revokeDashShare(x.token,x.key||PW.get())}};
+$('share').onclick=()=>{if(VIEW)return;if(!lastUrl){toast('โหลดข้อมูลจากชีตก่อน แล้วค่อยกดแชร์',true);return}
+  $('shareModal').style.display='flex';refreshShares()};
+$('sClose').onclick=()=>$('shareModal').style.display='none';
+$('shareModal').addEventListener('click',e=>{if(e.target.id==='shareModal')$('shareModal').style.display='none'});
+$('sForm').onsubmit=e=>{e.preventDefault();const b=$('sGo');b.disabled=true;b.textContent='กำลังสร้าง…';
+  const opts={label:$('sLabel').value.trim(),pw:$('sPw').value,days:+$('sDays').value};
+  const go=()=>google.script.run.withSuccessHandler(r=>{b.disabled=false;b.textContent='สร้างลิงก์';
+      const L=myShares();L.unshift({token:r.token,key:r.key,name:r.name,tab:(($('srcName').textContent||'').split(' · ')[1]||''),label:r.label,exp:r.exp,hasPw:r.hasPw,at:Date.now()});saveShares(L);renderShares();
+      $('sPw').value='';shareLink(shareUrlOf(r.token))})
+    .withFailureHandler(e=>{b.disabled=false;b.textContent='สร้างลิงก์';if(PW.isNeed(e))PW.ask().then(go);else toast(String(e&&e.message||e),true)}).createDashShare(lastUrl,PW.get(),opts);
   go()};
+$('vForm').onsubmit=e=>{e.preventDefault();const v=$('vIn').value;if(!v)return;try{sessionStorage.setItem(VPK+VIEW,v)}catch(er){}$('vGate').style.display='none';$('vIn').value='';loadShared(VIEW)};
 
 /* ---------- tab picker ---------- */
 function tabBusy(b){document.querySelectorAll('#tabBar button').forEach(x=>x.disabled=b)}
@@ -794,7 +864,10 @@ $('demo').addEventListener('click',()=>{lastUrl='';
       L.push([ds,c,`"${n}"`,ob,sp2,im,Math.round(im*(video?.82:.58)),d==3?'':cl,res||''].join(','))})}
   ingest(L.join('\n'),'ข้อมูลตัวอย่าง (สมมติ)')});
 
-if(VIEW){document.body.classList.add('viewonly');$('loader').style.display='none';$('feat').style.display='none';loadShared(VIEW)}else{let u=new URLSearchParams(location.search).get('sheet')||'';if(!u)try{u=localStorage.getItem('fbads.url')||localStorage.getItem('fbads_sheet_url')||''}catch(e){}
+if(VIEW){document.body.classList.add('viewonly');['share','print','export'].forEach(id=>{const el=$(id);if(el)el.style.display='none'});
+  addEventListener('contextmenu',e=>e.preventDefault());addEventListener('dragstart',e=>e.preventDefault());addEventListener('copy',e=>e.preventDefault());
+  addEventListener('keydown',e=>{const k=(e.key||'').toLowerCase(),m=e.ctrlKey||e.metaKey;if(k==='f12'||(m&&e.shiftKey&&/^[ijc]$/.test(k))||(m&&/^[usp]$/.test(k))){e.preventDefault();e.stopPropagation()}},true);
+$('loader').style.display='none';$('feat').style.display='none';loadShared(VIEW)}else{let u=new URLSearchParams(location.search).get('sheet')||'';if(!u)try{u=localStorage.getItem('fbads.url')||localStorage.getItem('fbads_sheet_url')||''}catch(e){}
  if(u){$('url').value=u;load(u)}}
 if(GAS&&!VIEW)google.script.run.withSuccessHandler(url=>{if(!url)return;const a=document.createElement('a');a.href=url;a.target='_top';a.textContent='＋ นำเข้า CSV';a.className='ib ghost';a.style.cssText='width:auto;padding:0 12px;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;min-height:40px;color:var(--ink);text-decoration:none;font-weight:600;font-size:14px';$('reload').before(a)}).getAppUrl();
 }
