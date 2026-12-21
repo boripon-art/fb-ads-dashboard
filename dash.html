@@ -457,16 +457,34 @@ const unit=o=>UNIT[o]||'ผลลัพธ์';
 
 /* ---------- ingest ---------- */
 function ingest(text,src){ingestTable(csv(text),src)}
-function ingestTable(t,src){
+function ingestTable(t,src,keep){
   t=t.map(r=>r.map(v=>v==null?'':String(v))).filter(r=>r.some(x=>x.trim()!==''));
   if(t.length<2)throw new Error('ไม่พบข้อมูลในชีท');
-  headers=t[0].map(h=>h.trim());rows=t.slice(1);guess();buildMap();
+  // keep = ข้อมูลชุดเดิมที่เพิ่งอัปเดต (ตัวเลขใหม่/รูปตามมา) → คงฟิลเตอร์และตำแหน่งที่ผู้ใช้เลือกไว้ ไม่เด้งกลับ
+  keep=keep&&src===srcName&&!$('dash').classList.contains('hide');
+  const prev=keep?{level,tab,d1:$('d1').value,d2:$('d2').value,camp:$('camp').value,
+    preset:([...$('preset').children].find(b=>b.classList.contains('on'))||{dataset:{}}).dataset.d,map:Object.assign({},map),hk:headers.join('\u0001')}:null;
+  headers=t[0].map(h=>h.trim());rows=t.slice(1);guess();
+  if(prev&&prev.hk===headers.join('\u0001'))map=prev.map;
+  buildMap();
   srcName=src;$('srcName').textContent=src;$('src').classList.add('on');
   level=map.ad!=null?'ad':map.adset!=null?'adset':'campaign';tab='';
   const ok=map.spend!=null;
-  msg(`โหลดแล้ว ${rows.length.toLocaleString('th-TH')} แถว`+(ok?'':' แต่ยังหาคอลัมน์ค่าใช้จ่ายไม่เจอ กรุณาเลือกใน “จับคู่คอลัมน์” ด้านล่าง'),!ok);
+  if(!prev)msg(`โหลดแล้ว ${rows.length.toLocaleString('th-TH')} แถว`+(ok?'':' แต่ยังหาคอลัมน์ค่าใช้จ่ายไม่เจอ กรุณาเลือกใน “จับคู่คอลัมน์” ด้านล่าง'),!ok);
   $('hero').classList.add('hide');$('dash').classList.remove('hide');
-  setupFilters();render(true);scrollTo({top:0,behavior:RM?'auto':'smooth'});
+  setupFilters();
+  if(prev){restoreFilters(prev);render(false);return}
+  render(true);scrollTo({top:0,behavior:RM?'auto':'smooth'});
+}
+function restoreFilters(p){
+  if([...$('level').children].some(b=>b.dataset.l===p.level)){level=p.level;[...$('level').children].forEach(b=>b.classList.toggle('on',b.dataset.l===level))}
+  tab=p.tab||'';
+  if([...$('camp').options].some(o=>o.value===p.camp))$('camp').value=p.camp;
+  const lo=$('d1').min,hi=$('d2').max,cl=v=>!v?v:lo&&v<lo?lo:hi&&v>hi?hi:v;
+  const pr=[...$('preset').children].find(b=>b.dataset.d===p.preset);
+  [...$('preset').children].forEach(b=>b.classList.toggle('on',b===pr));
+  if(pr&&+pr.dataset.d&&hi){const n=+pr.dataset.d,a=addDays(hi,1-n);$('d2').value=hi;$('d1').value=lo&&a<lo?lo:a}
+  else if(!pr){if(p.d1)$('d1').value=cl(p.d1);if(p.d2)$('d2').value=cl(p.d2)}
 }
 function data(){
   const last={},FILL=['campaign','adset','ad','obj','img'];
@@ -787,18 +805,18 @@ function applyShareInfo(sh){const n=$('vNote');if(!n)return;const parts=['🔒 �
     w.style.backgroundImage='url("data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)+'")';w.classList.remove('hide')}}
 /* โหลด 2 จังหวะ: ตัวเลขก่อน (เร็ว) แล้วค่อยเติมรูป · มีข้อมูลที่จำไว้ก็โชว์ทันที */
 function twoPhase(ck,getData,getImgs,onData,onFail){const c=cacheGet(ck);let cd=null;const put=(d,j)=>{if(d.share&&d.share.prot)cacheDel(ck);else cachePut(ck,j)};
-  if(c){try{cd=JSON.parse(c);onData&&onData(cd);showTable(cd);msg('')}catch(e){cd=null}}else msg('กำลังโหลดข้อมูล…');
+  if(c){try{cd=JSON.parse(c);onData&&onData(cd);showTable(cd,true);msg('')}catch(e){cd=null}}else msg('กำลังโหลดข้อมูล…');
   getData(d=>{try{onData&&onData(d);
     if(cd&&cd.rows)d.rows.forEach((row,r)=>row.forEach((v,k)=>{const o=cd.rows[r]&&cd.rows[r][k];if(v==='img:'&&/^img:data:/.test(o||''))row[k]=o}));
-    const j=JSON.stringify(d);if(j!==c)showTable(d);
+    const j=JSON.stringify(d);if(j!==c)showTable(d,true);
     if(!d.imgs){put(d,j);return}
-    getImgs(list=>{let ch=false;(list||[]).forEach(x=>{const row=d.rows[x[0]];if(row&&row[x[1]]!==x[2]){row[x[1]]=x[2];ch=true}});if(ch)showTable(d);put(d,JSON.stringify(d))},()=>put(d,j))
+    getImgs(list=>{let ch=false;(list||[]).forEach(x=>{const row=d.rows[x[0]];if(row&&row[x[1]]!==x[2]){row[x[1]]=x[2];ch=true}});if(ch)showTable(d,true);put(d,JSON.stringify(d))},()=>put(d,j))
   }catch(e){msg(e.message,true)}},e=>onFail(e,!!cd))}
 const CK='fbads_c:';
 function cacheGet(k){try{return localStorage.getItem(CK+k)}catch(e){return null}}
 function cacheDel(k){try{Object.keys(localStorage).filter(x=>x.indexOf(CK+k)===0).forEach(x=>localStorage.removeItem(x))}catch(e){}}
 function cachePut(k,v){try{localStorage.setItem(CK+k,v)}catch(e){try{Object.keys(localStorage).filter(x=>x.indexOf(CK)===0).forEach(x=>localStorage.removeItem(x));localStorage.setItem(CK+k,v)}catch(e2){}}}
-function showTable(d){ingestTable([d.headers].concat(d.rows),d.name+(d.tab?' · '+d.tab:''));renderTabs(d)}
+function showTable(d,keep){ingestTable([d.headers].concat(d.rows),d.name+(d.tab?' · '+d.tab:''),keep);renderTabs(d)}
 async function shareLink(url){const title='แดชบอร์ดแอด';
   if(navigator.share&&/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)){try{await navigator.share({title,url});return}catch(e){if(e&&e.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(url);toast('คัดลอกลิงก์แล้ว ส่งให้ใครก็เปิดดูได้เลย')}catch(e){prompt('คัดลอกลิงก์นี้',url)}}
